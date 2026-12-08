@@ -64,6 +64,10 @@ public static class Fmt
     public static string Duration(int min) => $"{min / 60} ч {min % 60:D2} мин";
     public static string Day(DateTime d) =>
         d.Date == DateTime.Today ? "Сегодня" : d.Date == DateTime.Today.AddDays(1) ? "Завтра" : d.ToString("ddd, d MMMM", Ru);
+    // «Сегодня, 8 декабря» / «чт, 10 декабря» — без повтора даты
+    public static string DayFull(DateTime d) =>
+        d.Date == DateTime.Today || d.Date == DateTime.Today.AddDays(1) ? Day(d) + d.ToString(", d MMMM", Ru) : Day(d);
+    public static string DayTime(DateTime d) => DayFull(d) + d.ToString(", HH:mm", Ru);
     public static string DateTimeShort(DateTime d) => d.ToString("dd.MM.yyyy HH:mm", Ru);
     public static int Hue(int id) => id * 47 % 360;
     public static string Plural(int n, string one, string few, string many) =>

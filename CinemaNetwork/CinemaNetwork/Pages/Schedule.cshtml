@@ -1,8 +1,8 @@
 @page
 @model ScheduleModel
-@{ ViewData["Title"] = "Расписание"; string Sel(bool b) => b ? "selected" : ""; }
+@{ ViewData["Title"] = "Расписание"; }
 <h1 class="page-title">Расписание сеансов</h1>
-<p class="page-sub">@Fmt.Day(Model.Date!.Value), @Model.Date.Value.ToString("d MMMM", Fmt.Ru) · найдено сеансов: @Model.Sessions.Count</p>
+<p class="page-sub">@Fmt.DayFull(Model.Date!.Value) · найдено сеансов: @Model.Sessions.Count</p>
 <div class="d-flex flex-wrap gap-2 mb-3 day-tabs">
     @for (int i = 0; i < 7; i++) { var d = DateTime.Today.AddDays(i); <a class="btn btn-sm @(d == Model.Date ? "btn-primary" : "btn-outline-secondary")" href="?Date=@d.ToString("yyyy-MM-dd")&City=@Model.City&Cinema=@Model.Cinema&Movie=@Model.Movie&Genre=@Model.Genre&Format=@Model.Format&Time=@Model.Time&Sort=@Model.Sort">@Fmt.Day(d)</a> }
 </div>

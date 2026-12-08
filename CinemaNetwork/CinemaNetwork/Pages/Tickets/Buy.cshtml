@@ -5,7 +5,7 @@
     <a href="/Movies/Details/@s.MovieId" style="width:64px"><div class="poster-big" style="border-radius:.5rem"><partial name="_Poster" model="s.Movie" /></div></a>
     <div>
         <h1 class="page-title h3 mb-0">@s.Movie.Title <span class="badge text-bg-dark fs-6">@s.Movie.AgeRating</span></h1>
-        <div class="text-muted">@Fmt.Day(s.StartTime), @s.StartTime.ToString("d MMMM, HH:mm", Fmt.Ru) · @s.Hall.Cinema.Name, @s.Hall.Name · <span class="fmt @s.Format">@s.Format</span> · @Fmt.Duration(s.Movie.DurationMin)</div>
+        <div class="text-muted">@Fmt.DayTime(s.StartTime) · @s.Hall.Cinema.Name, @s.Hall.Name · <span class="fmt @s.Format">@s.Format</span> · @Fmt.Duration(s.Movie.DurationMin)</div>
         @if (s.EventTitle != null) { <div class="text-primary fw-semibold"><i class="bi bi-stars"></i> @s.EventTitle</div> }
     </div>
 </div>

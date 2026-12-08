@@ -17,7 +17,7 @@
         <div class="d-flex flex-wrap justify-content-between gap-2">
             <div>
                 <div class="fw-bold fs-5">@s.Movie.Title <span class="st @Fmt.Badge(o.Status)">@Fmt.Status(o.Status)</span></div>
-                <div class="text-muted">@Fmt.Day(s.StartTime), @s.StartTime.ToString("d MMMM HH:mm", Fmt.Ru) · @s.Hall.Cinema.Name, @s.Hall.Name · <span class="fmt @s.Format">@s.Format</span></div>
+                <div class="text-muted">@Fmt.DayTime(s.StartTime) · @s.Hall.Cinema.Name, @s.Hall.Name · <span class="fmt @s.Format">@s.Format</span></div>
                 <div>@string.Join(", ", o.Tickets.OrderBy(t => t.Row).ThenBy(t => t.Seat).Select(t => $"ряд {t.Row} место {t.Seat}" + (t.Status == TicketStatus.Returned ? " (возвращён)" : "")))</div>
                 <div class="small text-muted">Заказ @o.Number от @o.CreatedAt.ToString("dd.MM.yyyy HH:mm") · @Fmt.Money(o.Total)@(o.RefundedAmount > 0 ? $" · возвращено {Fmt.Money(o.RefundedAmount)}" : "")</div>
             </div>

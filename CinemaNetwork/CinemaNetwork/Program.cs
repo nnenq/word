@@ -15,7 +15,7 @@ var provider = builder.Configuration["Database:Provider"] ?? "Sqlite";
 builder.Services.AddDbContext<AppDb>(o =>
 {
     if (provider.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
-        o.UseSqlServer(builder.Configuration["Database:SqlServer"]);
+        o.UseSqlServer(builder.Configuration["Database:SqlServer"], x => x.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery));
     else
     {
         var cs = builder.Configuration["Database:Sqlite"] ?? "Data Source=App_Data/cinema.db";
@@ -26,7 +26,8 @@ builder.Services.AddDbContext<AppDb>(o =>
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
             cs = $"Data Source={file}";
         }
-        o.UseSqlite(cs);
+        // Несколько Include-коллекций грузим отдельными запросами — без «декартова взрыва» строк
+        o.UseSqlite(cs, x => x.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery));
     }
 });
 
