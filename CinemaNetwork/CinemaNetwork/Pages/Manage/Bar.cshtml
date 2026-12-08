@@ -1,0 +1,63 @@
+@page
+@model CinemaNetwork.Pages.Manage.BarModel
+@{ ViewData["Title"] = "Склад кинобара"; }
+<h1 class="page-title">Кинобар: товары, остатки, поставки</h1>
+<form class="d-flex gap-2 mb-3">@if (Model.Cinemas.Count > 1) {<select class="form-select" name="Cinema" style="max-width:240px" onchange="this.form.submit()">@foreach (var c in Model.Cinemas) {<option value="@c.Id" selected="@(c.Id == Model.CinemaId)">@c.Name</option>}</select>}</form>
+<div class="row g-4">
+<div class="col-xl-7">
+    <div class="card mb-4"><div class="card-header d-flex justify-content-between align-items-center">Остатки на складе
+        <form method="post" asp-page-handler="AutoSupply" asp-route-cinema="@Model.CinemaId" class="d-flex gap-1"><input class="form-control form-control-sm" name="supplier" placeholder="Поставщик" style="width:170px" /><button class="btn btn-sm btn-outline-primary text-nowrap" title="Заказать всё, что ниже минимума">Автозаказ</button></form></div>
+    <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+        <thead><tr><th>Товар</th><th>Цена</th><th class="text-end">Остаток</th><th>Мин. остаток</th></tr></thead>
+        <tbody>@foreach (var s in Model.Stock) {
+            <tr><td>@s.Product.Name<div class="small text-muted">@s.Product.Category@(s.Product.IsActive ? "" : " · не продаётся")</div></td><td>@s.Product.Price руб.</td>
+                <td class="text-end fs-6 @(s.Quantity <= s.MinQuantity ? "low" : "fw-semibold")">@s.Quantity @s.Product.Unit</td>
+                <td><form method="post" asp-page-handler="Min" asp-route-stockId="@s.Id" class="d-flex gap-1"><input class="form-control form-control-sm" style="width:80px" type="number" name="min" value="@s.MinQuantity" min="0" /><button class="btn btn-sm btn-outline-secondary">ок</button></form></td></tr>
+        }</tbody>
+    </table></div></div>
+    <div class="card"><div class="card-header">Движение товаров (последние 30)</div><div class="table-responsive"><table class="table table-sm mb-0">
+        <thead><tr><th>Время</th><th>Операция</th><th>Товар</th><th class="text-end">Кол-во</th><th>Кто</th><th>Комментарий</th></tr></thead>
+        <tbody>@foreach (var m in Model.Movements) {<tr><td>@m.CreatedAt.ToString("dd.MM HH:mm")</td><td>@Fmt.Kind(m.Kind)</td><td>@m.Product.Name</td><td class="text-end fw-semibold @(m.Quantity < 0 ? "low" : "ok-text")">@(m.Quantity > 0 ? "+" : "")@m.Quantity</td><td class="small">@m.User?.FullName</td><td class="small">@m.Note</td></tr>}</tbody>
+    </table></div></div>
+</div>
+<div class="col-xl-5">
+    <div class="card mb-4"><div class="card-header">Поступление, списание, инвентаризация</div><div class="card-body">
+        <form method="post" asp-page-handler="Move" asp-route-cinema="@Model.CinemaId" class="row g-2">
+            <div class="col-12"><select class="form-select" name="productId">@foreach (var p in Model.Products) {<option value="@p.Id">@p.Name</option>}</select></div>
+            <div class="col-6"><select class="form-select" name="kind"><option value="Receipt">Поступление (+)</option><option value="WriteOff">Списание брака / просрочки (−)</option><option value="Adjustment">Корректировка по инвентаризации (±)</option></select></div>
+            <div class="col-6"><input class="form-control" type="number" name="quantity" placeholder="Количество" required /></div>
+            <div class="col-12"><input class="form-control" name="note" placeholder="Комментарий (накладная, причина списания)" /></div>
+            <div class="col-12"><button class="btn btn-primary w-100">Провести</button></div>
+        </form>
+    </div></div>
+    <div class="card mb-4"><div class="card-header">Заказы поставщикам</div>
+        <ul class="list-group list-group-flush">@foreach (var s in Model.Supplies) {
+            <li class="list-group-item"><div class="d-flex justify-content-between"><span>@s.Product.Name × @s.Quantity · <small class="text-muted">@s.Supplier, @s.CreatedAt.ToString("dd.MM")</small></span><span class="small">@Fmt.Status(s.Status)</span></div>
+                @if (s.Status is SupplyStatus.Created or SupplyStatus.Sent) {
+                    <div class="d-flex gap-2 mt-1"><form method="post" asp-page-handler="Receive" asp-route-id="@s.Id"><button class="btn btn-sm btn-success">Принять на склад</button></form>
+                        <form method="post" asp-page-handler="CancelSupply" asp-route-id="@s.Id"><button class="btn btn-sm btn-outline-danger">Отменить</button></form></div>
+                }</li>
+        }</ul>
+        <div class="card-body border-top"><form method="post" asp-page-handler="Supply" asp-route-cinema="@Model.CinemaId" class="row g-2">
+            <div class="col-12"><select class="form-select" name="productId">@foreach (var p in Model.Products) {<option value="@p.Id">@p.Name</option>}</select></div>
+            <div class="col-4"><input class="form-control" type="number" name="quantity" min="1" placeholder="Кол-во" required /></div>
+            <div class="col-8"><input class="form-control" name="supplier" placeholder="Поставщик" required /></div>
+            <div class="col-12"><button class="btn btn-outline-primary w-100">Заказать</button></div>
+        </form></div>
+    </div>
+    <div class="card"><div class="card-header">Каталог товаров</div><div class="card-body">
+        @foreach (var p in Model.Products) {
+            <form method="post" asp-page-handler="Product" asp-route-id="@p.Id" asp-route-cinema="@Model.CinemaId" class="row g-1 mb-1 align-items-center">
+                <div class="col-5"><input class="form-control form-control-sm" name="name" value="@p.Name" /></div><div class="col-3"><input class="form-control form-control-sm" name="category" value="@p.Category" /></div>
+                <div class="col-2"><input class="form-control form-control-sm" type="number" name="price" value="@p.Price" /></div><input type="hidden" name="unit" value="@p.Unit" />
+                <div class="col-1"><input class="form-check-input" type="checkbox" name="isActive" value="true" checked="@p.IsActive" title="Продаётся" /></div><div class="col-1"><button class="btn btn-sm btn-link p-0">ок</button></div>
+            </form>
+        }
+        <form method="post" asp-page-handler="Product" asp-route-cinema="@Model.CinemaId" class="row g-1 mt-2 border-top pt-2">
+            <div class="col-5"><input class="form-control form-control-sm" name="name" placeholder="Новый товар" /></div><div class="col-3"><input class="form-control form-control-sm" name="category" placeholder="Категория" /></div>
+            <div class="col-2"><input class="form-control form-control-sm" type="number" name="price" placeholder="Цена" /></div><input type="hidden" name="unit" value="шт." /><input type="hidden" name="isActive" value="true" />
+            <div class="col-2"><button class="btn btn-sm btn-primary w-100">+</button></div>
+        </form>
+    </div></div>
+</div>
+</div>

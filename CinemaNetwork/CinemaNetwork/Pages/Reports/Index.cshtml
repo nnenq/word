@@ -1,0 +1,124 @@
+@page
+@model CinemaNetwork.Pages.Reports.IndexModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Отчёты";
+    string J(object o) => JsonSerializer.Serialize(o);
+    string q = $"From={Model.From:yyyy-MM-dd}&To={Model.To:yyyy-MM-dd}&Cinema={Model.Cinema}";
+    var tabName = CinemaNetwork.Pages.Reports.IndexModel.Tabs.First(t => t.Key == Model.Tab).Name;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div><h1 class="page-title">Отчёты и аналитика</h1><p class="page-sub">@tabName · @Model.CinemaName · @Model.From?.ToString("dd.MM.yyyy") – @Model.To?.ToString("dd.MM.yyyy")</p></div>
+    <div class="d-flex gap-2 no-print">
+        <a class="btn btn-outline-success" href="?Tab=@Model.Tab&@q&export=true"><i class="bi bi-file-earmark-excel"></i> Экспорт в Excel</a>
+        <button class="btn btn-outline-primary" onclick="window.print()" title="В окне печати выберите «Сохранить как PDF»"><i class="bi bi-file-earmark-pdf"></i> PDF / печать</button>
+    </div>
+</div>
+<ul class="nav nav-pills mb-3 no-print">@foreach (var t in CinemaNetwork.Pages.Reports.IndexModel.Tabs) {<li class="nav-item"><a class="nav-link @(t.Key == Model.Tab ? "active" : "")" href="?Tab=@t.Key&@q"><i class="bi @t.Icon"></i> @t.Name</a></li>}</ul>
+<form class="d-flex flex-wrap gap-2 mb-3 no-print">
+    <input type="hidden" name="Tab" value="@Model.Tab" />
+    @if (Model.Tab != "forecast") {
+        <input class="form-control" type="date" name="From" value="@Model.From?.ToString("yyyy-MM-dd")" style="max-width:170px" /><input class="form-control" type="date" name="To" value="@Model.To?.ToString("yyyy-MM-dd")" style="max-width:170px" />
+        <a class="btn btn-outline-secondary" href="?Tab=@Model.Tab&From=@DateTime.Today.ToString("yyyy-MM-dd")&To=@DateTime.Today.ToString("yyyy-MM-dd")&Cinema=@Model.Cinema">Сегодня</a>
+        <a class="btn btn-outline-secondary" href="?Tab=@Model.Tab&From=@DateTime.Today.AddDays(-6).ToString("yyyy-MM-dd")&To=@DateTime.Today.ToString("yyyy-MM-dd")&Cinema=@Model.Cinema">7 дней</a>
+        <a class="btn btn-outline-secondary" href="?Tab=@Model.Tab&From=@DateTime.Today.AddDays(-29).ToString("yyyy-MM-dd")&To=@DateTime.Today.ToString("yyyy-MM-dd")&Cinema=@Model.Cinema">30 дней</a>
+    }
+    @if (Model.Cinemas.Count > 1) { <select class="form-select" name="Cinema" style="max-width:220px"><option value="">Вся сеть</option>@foreach (var c in Model.Cinemas) {<option value="@c.Id" selected="@(Model.Cinema == c.Id)">@c.Name</option>}</select> }
+    <button class="btn btn-primary">Показать</button>
+</form>
+
+@switch (Model.Tab)
+{
+    case "sales":
+        var s = Model.Sales!;
+        <div class="row g-3 mb-3">
+            <div class="col-6 col-lg-3"><div class="kpi"><div class="l">Выручка всего</div><div class="v">@Fmt.Money(s.Revenue)</div><div class="small text-muted">билеты @Fmt.Money(s.TicketRevenue) · бар @Fmt.Money(s.BarRevenue)</div></div></div>
+            <div class="col-6 col-lg-3"><div class="kpi"><div class="l">Продано билетов</div><div class="v">@s.TicketsSold</div><div class="small text-muted">заказов @s.Orders: сайт @s.OnlineOrders, касса @s.CashierOrders</div></div></div>
+            <div class="col-6 col-lg-3"><div class="kpi"><div class="l">Возвраты</div><div class="v text-danger">@s.TicketsReturned</div><div class="small text-muted">на сумму @Fmt.Money(s.RefundAmount)</div></div></div>
+            <div class="col-6 col-lg-3"><div class="kpi"><div class="l">Бронирования / загрузка</div><div class="v">@s.TicketsBooked · @s.AvgLoad.ToString("P0")</div><div class="small text-muted">активные брони · средняя загрузка залов</div></div></div>
+        </div>
+        <div class="row g-3 mb-3">
+            <div class="col-lg-8"><div class="card"><div class="card-header">Выручка по дням</div><div class="card-body"><div class="chart-box"><canvas data-chart="@J(new { type = "bar", stacked = true, labels = s.ByDay.Select(d => d.Day.ToString("dd.MM")), datasets = new object[] { new { label = "Билеты", data = s.ByDay.Select(d => d.TicketRevenue) }, new { label = "Кинобар", data = s.ByDay.Select(d => d.BarRevenue) } } })"></canvas></div></div></div></div>
+            <div class="col-lg-4"><div class="card"><div class="card-header">Способы оплаты</div><div class="card-body"><div class="chart-box"><canvas data-chart="@J(new { type = "doughnut", labels = new[] { "Наличные", "Карта", "Онлайн" }, datasets = new object[] { new { data = new[] { s.CashAmount, s.CardAmount, s.OnlineAmount } } } })"></canvas></div></div></div></div>
+        </div>
+        <div class="card mb-3"><div class="card-header">Выручка по кинотеатрам</div><div class="table-responsive"><table class="table mb-0">
+            <thead><tr><th>Кинотеатр</th><th class="text-end">Выручка</th><th class="text-end">Билеты</th><th class="text-end">Кинобар</th><th class="text-end">Продано</th><th class="text-end">Возвратов</th><th>Загрузка</th></tr></thead>
+            <tbody>@foreach (var c in s.ByCinema) {<tr><td>@c.Cinema</td><td class="text-end fw-bold">@Fmt.Money(c.Revenue)</td><td class="text-end">@Fmt.Money(c.TicketRevenue)</td><td class="text-end">@Fmt.Money(c.BarRevenue)</td><td class="text-end">@c.Tickets</td><td class="text-end">@c.Refunds</td><td>@c.Load.ToString("P0")</td></tr>}</tbody>
+        </table></div></div>
+        <div class="card"><div class="card-header">Количество проданных билетов по дням</div><div class="card-body"><div class="chart-box"><canvas data-chart="@J(new { type = "line", labels = s.ByDay.Select(d => d.Day.ToString("dd.MM")), datasets = new object[] { new { label = "Билеты", data = s.ByDay.Select(d => d.Tickets) } } })"></canvas></div></div></div>
+        break;
+
+    case "movies":
+        var top = Model.Movies.Take(10).ToList();
+        <div class="card mb-3"><div class="card-header">Самые популярные фильмы (по проданным билетам)</div><div class="card-body"><div class="chart-box"><canvas data-chart="@J(new { type = "bar", horizontal = true, labels = top.Select(m => m.Title), datasets = new object[] { new { label = "Билетов", data = top.Select(m => m.Tickets) } } })"></canvas></div></div></div>
+        <div class="card table-responsive"><table class="table table-hover mb-0">
+            <thead><tr><th>#</th><th>Фильм</th><th>Жанр</th><th class="text-end">Билетов</th><th class="text-end">Выручка</th><th class="text-end">Сеансов</th><th>Ср. загрузка</th><th class="text-end">Возвратов</th></tr></thead>
+            <tbody>@{ int i = 1; } @foreach (var m in Model.Movies) {<tr><td>@(i++)</td><td class="fw-semibold">@m.Title</td><td>@m.Genre</td><td class="text-end">@m.Tickets</td><td class="text-end">@Fmt.Money(m.Revenue)</td><td class="text-end">@m.Sessions</td><td>@m.Load.ToString("P0")<div class="load-bar"><span style="width:@((int)(m.Load * 100))%"></span></div></td><td class="text-end">@m.Returns</td></tr>}</tbody>
+        </table></div>
+        break;
+
+    case "halls":
+        var hl = Model.Halls!;
+        <div class="row g-3 mb-3">
+            <div class="col-lg-7"><div class="card"><div class="card-header">Загрузка залов, %</div><div class="card-body"><div class="chart-box"><canvas data-chart="@J(new { type = "bar", labels = hl.Halls.Select(x => x.Cinema + " · " + x.Hall), datasets = new object[] { new { label = "Загрузка, %", data = hl.Halls.Select(x => Math.Round(x.Load * 100, 1)) } } })"></canvas></div></div></div></div>
+            <div class="col-lg-5"><div class="card"><div class="card-header">Загрузка по времени начала сеанса, %</div><div class="card-body"><div class="chart-box"><canvas data-chart="@J(new { type = "line", labels = hl.ByHour.Keys.Select(h => h + ":00"), datasets = new object[] { new { label = "Загрузка, %", data = hl.ByHour.Values.Select(v => Math.Round(v * 100, 1)) } } })"></canvas></div></div></div></div>
+        </div>
+        <div class="card table-responsive"><table class="table mb-0"><thead><tr><th>Кинотеатр</th><th>Зал</th><th class="text-end">Сеансов</th><th class="text-end">Мест (сумма)</th><th class="text-end">Занято</th><th style="width:220px">Загрузка</th></tr></thead>
+            <tbody>@foreach (var x in hl.Halls) {<tr><td>@x.Cinema</td><td>@x.Hall</td><td class="text-end">@x.Sessions</td><td class="text-end">@x.Seats</td><td class="text-end">@x.Taken</td><td>@x.Load.ToString("P1")<div class="load-bar"><span style="width:@((int)(x.Load * 100))%"></span></div></td></tr>}</tbody></table></div>
+        break;
+
+    case "bar":
+        var b = Model.Bar;
+        <div class="row g-3 mb-3">
+            <div class="col-6 col-lg-3"><div class="kpi"><div class="l">Выручка кинобара</div><div class="v">@Fmt.Money(b.Total)</div></div></div>
+            <div class="col-6 col-lg-3"><div class="kpi"><div class="l">Чеков</div><div class="v">@b.Checks</div></div></div>
+            <div class="col-6 col-lg-3"><div class="kpi"><div class="l">Средний чек</div><div class="v">@Fmt.Money(b.Checks == 0 ? 0 : b.Total / b.Checks)</div></div></div>
+            <div class="col-6 col-lg-3"><div class="kpi"><div class="l">Продано единиц</div><div class="v">@b.Products.Sum(x => x.Quantity)</div></div></div>
+        </div>
+        <div class="row g-3">
+            <div class="col-lg-4"><div class="card"><div class="card-header">По категориям</div><div class="card-body"><div class="chart-box"><canvas data-chart="@J(new { type = "doughnut", labels = b.Categories.Select(c => c.Category), datasets = new object[] { new { data = b.Categories.Select(c => c.Revenue) } } })"></canvas></div></div></div></div>
+            <div class="col-lg-8"><div class="card table-responsive"><table class="table mb-0"><thead><tr><th>Товар</th><th>Категория</th><th class="text-end">Продано</th><th class="text-end">Выручка</th></tr></thead>
+                <tbody>@foreach (var x in b.Products) {<tr><td>@x.Product</td><td>@x.Category</td><td class="text-end">@x.Quantity</td><td class="text-end">@Fmt.Money(x.Revenue)</td></tr>}</tbody></table></div></div>
+        </div>
+        break;
+
+    case "visitors":
+        var v = Model.Visitors;
+        <div class="row g-3 mb-3">
+            <div class="col-6 col-lg-4"><div class="kpi"><div class="l">Зарегистрировано посетителей</div><div class="v">@v.Total</div></div></div>
+            <div class="col-6 col-lg-4"><div class="kpi"><div class="l">Новых за период</div><div class="v">@v.New</div></div></div>
+            <div class="col-6 col-lg-4"><div class="kpi"><div class="l">Покупали за период</div><div class="v">@v.Active</div></div></div>
+        </div>
+        <div class="row g-3 mb-3">
+            <div class="col-lg-6"><div class="card"><div class="card-header">Уровни программы лояльности</div><div class="card-body"><div class="chart-box"><canvas data-chart="@J(new { type = "doughnut", labels = v.Levels.Keys, datasets = new object[] { new { data = v.Levels.Values } } })"></canvas></div></div></div></div>
+            <div class="col-lg-6"><div class="card"><div class="card-header">Возраст посетителей</div><div class="card-body"><div class="chart-box"><canvas data-chart="@J(new { type = "bar", labels = v.Ages.Keys, datasets = new object[] { new { label = "Посетителей", data = v.Ages.Values } } })"></canvas></div></div></div></div>
+        </div>
+        <div class="card table-responsive"><div class="card-header">Самые активные посетители за период</div><table class="table mb-0"><thead><tr><th>Посетитель</th><th>E-mail</th><th>Уровень</th><th class="text-end">Заказов</th><th class="text-end">Потрачено</th><th class="text-end">Бонусов</th></tr></thead>
+            <tbody>@foreach (var x in v.Top) {<tr><td>@x.Name</td><td>@x.Email</td><td>@x.Level</td><td class="text-end">@x.Orders</td><td class="text-end">@Fmt.Money(x.Spent)</td><td class="text-end">@x.Bonus</td></tr>}</tbody></table></div>
+        break;
+
+    case "staff":
+        <div class="card table-responsive"><table class="table table-hover mb-0"><thead><tr><th>Сотрудник</th><th>Роль</th><th>Кинотеатр</th><th class="text-end">Продано билетов</th><th class="text-end">Продажи</th><th class="text-end">Возвратов</th><th class="text-end">Чеков бара</th><th class="text-end">Проверено билетов</th><th class="text-end">Смен</th></tr></thead>
+            <tbody>@foreach (var x in Model.Staff) {<tr><td class="fw-semibold">@x.Name</td><td>@x.Role</td><td>@x.Cinema</td><td class="text-end">@x.TicketsSold</td><td class="text-end">@Fmt.Money(x.SalesAmount)</td><td class="text-end">@x.Refunds</td><td class="text-end">@x.BarChecks</td><td class="text-end">@x.Checked</td><td class="text-end">@x.Shifts</td></tr>}</tbody></table></div>
+        <p class="small text-muted mt-2">Учитываются операции сотрудника в системе за период: продажи и возвраты на кассе, чеки кинобара, проверенные на входе билеты, открытые кассовые смены.</p>
+        break;
+
+    case "promo":
+        <div class="card mb-3"><div class="card-header">Эффективность акций и промокодов</div><div class="card-body"><div class="chart-box"><canvas data-chart="@J(new { type = "bar", labels = Model.Promo.Select(x => x.Name), datasets = new object[] { new { label = "Выручка, руб.", data = Model.Promo.Select(x => x.Revenue) }, new { label = "Скидка, руб.", data = Model.Promo.Select(x => x.Discount) } } })"></canvas></div></div></div>
+        <div class="card table-responsive"><table class="table mb-0"><thead><tr><th>Акция / промокод</th><th>Тип</th><th class="text-end">Заказов</th><th class="text-end">Билетов</th><th class="text-end">Сумма скидок</th><th class="text-end">Выручка</th><th class="text-end">Выручка на 1 руб. скидки</th></tr></thead>
+            <tbody>@foreach (var x in Model.Promo) {<tr><td class="fw-semibold">@x.Name</td><td>@x.Kind</td><td class="text-end">@x.Orders</td><td class="text-end">@x.Tickets</td><td class="text-end">@Fmt.Money(x.Discount)</td><td class="text-end">@Fmt.Money(x.Revenue)</td><td class="text-end">@(x.Discount == 0 ? "—" : (x.Revenue / (double)x.Discount).ToString("0.0"))</td></tr>}</tbody></table></div>
+        @if (Model.Promo.Count == 0) { <div class="empty"><i class="bi bi-percent"></i>За период заказов со скидками не было.</div> }
+        break;
+
+    default:
+        var f = Model.Forecast;
+        <div class="alert alert-info"><i class="bi bi-lightbulb"></i> Прогноз строится по истории продаж за 60 дней: средняя итоговая заполненность прошлых сеансов этого фильма (вес 60 %) и средняя заполненность в такое же время суток и тип дня (вес 40 %). Сеансы с ожидаемой загрузкой выше 85 % — кандидаты на дополнительный показ, ниже 20 % — на замену фильма.</div>
+        <div class="card mb-3"><div class="card-header">Ожидаемая загрузка по дням (на 7 дней вперёд)</div><div class="card-body"><div class="chart-box"><canvas data-chart="@J(new { type = "bar", labels = f.GroupBy(x => x.Session.StartTime.Date).Select(g => g.Key.ToString("dd.MM ddd", Fmt.Ru)), datasets = new object[] { new { label = "Ожидается зрителей", data = f.GroupBy(x => x.Session.StartTime.Date).Select(g => g.Sum(x => x.ExpectedTickets)) }, new { label = "Уже продано", data = f.GroupBy(x => x.Session.StartTime.Date).Select(g => g.Sum(x => x.Taken)) } } })"></canvas></div></div></div>
+        <div class="card table-responsive"><table class="table table-sm table-hover mb-0"><thead><tr><th>Сеанс</th><th>Фильм</th><th>Кинотеатр, зал</th><th class="text-end">Продано</th><th style="width:200px">Прогноз загрузки</th><th class="text-end">Ожидается</th><th>Основание</th></tr></thead>
+            <tbody>@foreach (var x in f.Take(150)) {
+                <tr class="@(x.ExpectedLoad >= 0.85 ? "table-success" : x.ExpectedLoad < 0.2 ? "table-warning" : "")"><td class="text-nowrap">@x.Session.StartTime.ToString("dd.MM HH:mm")</td><td>@x.Session.Movie.Title</td><td class="small">@x.Session.Hall.Cinema.Name, @x.Session.Hall.Name</td><td class="text-end">@x.Taken / @x.Seats</td>
+                    <td>@x.ExpectedLoad.ToString("P0")<div class="load-bar"><span style="width:@((int)(x.ExpectedLoad * 100))%"></span></div></td><td class="text-end">@x.ExpectedTickets</td><td class="small text-muted">@x.Basis</td></tr>
+            }</tbody></table></div>
+        break;
+}
+@section Scripts { <script src="~/lib/chartjs/chart.umd.min.js"></script> }

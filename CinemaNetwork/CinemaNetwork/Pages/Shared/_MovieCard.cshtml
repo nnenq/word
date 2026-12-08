@@ -1,0 +1,11 @@
+@model Movie
+<a class="movie-card" href="/Movies/Details/@Model.Id">
+    <div class="poster">
+        <partial name="_Poster" model="Model" />
+        <span class="badge-age">@Model.AgeRating</span>
+        @if (Model.Rating > 0) { <span class="badge-rating"><i class="bi bi-star-fill"></i> @Model.Rating.ToString("0.0")</span> }
+        @if (Model.Status == MovieStatus.Expected) { <span class="badge-status">С @Model.RentalStart.ToString("d MMMM", Fmt.Ru)</span> }
+    </div>
+    <div class="title">@Model.Title</div>
+    <div class="meta">@Model.Genre?.Name · @Fmt.Duration(Model.DurationMin)</div>
+</a>

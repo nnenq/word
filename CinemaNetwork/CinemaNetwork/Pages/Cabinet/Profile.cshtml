@@ -1,0 +1,27 @@
+@page
+@model CinemaNetwork.Pages.Cabinet.ProfileModel
+@{ ViewData["Title"] = "Личные данные"; }
+<h1 class="page-title">Личные данные</h1>
+<p class="page-sub">Логин: <b>@Model.Account.Login</b> · роль: @Model.Account.Role.Name@(Model.Account.Cinema != null ? " · кинотеатр «" + Model.Account.Cinema.Name + "»" : "") · с нами с @Model.Account.CreatedAt.ToString("dd.MM.yyyy")</p>
+<div class="row g-4">
+    <div class="col-lg-7"><div class="card"><div class="card-body">
+        <form method="post" asp-page-handler="Save" novalidate>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <div class="mb-3"><label class="form-label">ФИО</label><input class="form-control" asp-for="Form.FullName" /><span asp-validation-for="Form.FullName" class="text-danger"></span></div>
+            <div class="row g-3 mb-3">
+                <div class="col-sm-6"><label class="form-label">E-mail</label><input class="form-control" asp-for="Form.Email" /><span asp-validation-for="Form.Email" class="text-danger"></span></div>
+                <div class="col-sm-6"><label class="form-label">Телефон</label><input class="form-control" asp-for="Form.Phone" /><span asp-validation-for="Form.Phone" class="text-danger"></span></div>
+                <div class="col-sm-6"><label class="form-label">Дата рождения</label><input class="form-control" asp-for="Form.BirthDate" type="date" /><span asp-validation-for="Form.BirthDate" class="text-danger"></span></div>
+            </div>
+            <div class="form-check mb-3"><input class="form-check-input" asp-for="Form.WantsNotifications" /><label class="form-check-label" asp-for="Form.WantsNotifications">Получать уведомления о новых фильмах и акциях</label></div>
+            <button class="btn btn-primary">Сохранить</button>
+        </form>
+    </div></div></div>
+    <div class="col-lg-5"><div class="card"><div class="card-header">Смена пароля</div><div class="card-body">
+        <form method="post" asp-page-handler="Password">
+            <div class="mb-2"><label class="form-label">Текущий пароль</label><input class="form-control" type="password" name="OldPassword" autocomplete="current-password" /></div>
+            <div class="mb-3"><label class="form-label">Новый пароль</label><input class="form-control" type="password" name="NewPassword" autocomplete="new-password" /><div class="form-text">Не меньше 6 символов, буквы и цифры</div></div>
+            <button class="btn btn-outline-primary">Изменить пароль</button>
+        </form>
+    </div></div></div>
+</div>

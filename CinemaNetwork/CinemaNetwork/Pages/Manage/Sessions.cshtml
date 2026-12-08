@@ -1,0 +1,34 @@
+@page
+@model CinemaNetwork.Pages.Manage.SessionsModel
+@{ ViewData["Title"] = "Сеансы"; }
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2"><h1 class="page-title">Расписание сеансов</h1>
+    <a class="btn btn-primary" href="/Manage/SessionEdit?date=@Model.Date?.ToString("yyyy-MM-dd")"><i class="bi bi-plus-lg"></i> Добавить сеанс или серию</a></div>
+<form class="d-flex flex-wrap gap-2 my-3">
+    <input class="form-control" type="date" name="Date" value="@Model.Date?.ToString("yyyy-MM-dd")" style="max-width:180px" />
+    @if (Model.Cinemas.Count > 1) { <select class="form-select" name="Cinema" style="max-width:200px"><option value="">Все кинотеатры</option>@foreach (var c in Model.Cinemas) {<option value="@c.Id" selected="@(Model.Cinema == c.Id)">@c.Name</option>}</select> }
+    <select class="form-select" name="Movie" style="max-width:240px"><option value="">Все фильмы</option>@foreach (var m in Model.Movies) {<option value="@m.Id" selected="@(Model.Movie == m.Id)">@m.Title</option>}</select>
+    <label class="form-check align-self-center"><input class="form-check-input" type="checkbox" name="ShowCancelled" value="true" checked="@Model.ShowCancelled" /> отменённые</label>
+    <button class="btn btn-outline-primary">Показать</button>
+</form>
+@foreach (var h in Model.Halls)
+{
+    var list = Model.Items.Where(s => s.Session.HallId == h.Id).ToList();
+    <div class="card mb-3"><div class="card-header d-flex justify-content-between align-items-center">
+        <span>@h.Cinema.Name · @h.Name @if (!h.IsActive) {<span class="st st-cancel">выключен</span>}</span>
+        @if (h.IsActive) { <a class="btn btn-sm btn-outline-primary" href="/Manage/SessionEdit?hall=@h.Id&date=@Model.Date?.ToString("yyyy-MM-dd")">+ сеанс</a> }
+    </div>
+    @if (list.Count == 0) { <div class="card-body text-muted small">Сеансов нет.</div> }
+    else {
+        <table class="table table-sm mb-0"><tbody>@foreach (var s in list) {
+            var x = s.Session;
+            <tr class="@(x.IsCancelled ? "text-muted text-decoration-line-through" : "")">
+                <td class="fw-bold" style="width:120px">@x.StartTime.ToString("HH:mm")–@x.StartTime.AddMinutes(x.Movie.DurationMin).ToString("HH:mm")</td>
+                <td>@x.Movie.Title @if (x.EventTitle != null) {<span class="text-primary small">· @x.EventTitle</span>}</td>
+                <td><span class="fmt @x.Format">@x.Format</span></td><td>@x.BasePrice руб.</td>
+                <td style="width:150px">@(s.Seats - s.Free)/@s.Seats<div class="load-bar"><span style="width:@((int)(s.Load * 100))%"></span></div></td>
+                <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="/Manage/SessionEdit/@x.Id">Изменить</a></td>
+            </tr>
+        }</tbody></table>
+    }
+    </div>
+}

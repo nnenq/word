@@ -1,0 +1,43 @@
+@page
+@model ScheduleModel
+@{ ViewData["Title"] = "Расписание"; string Sel(bool b) => b ? "selected" : ""; }
+<h1 class="page-title">Расписание сеансов</h1>
+<p class="page-sub">@Fmt.Day(Model.Date!.Value), @Model.Date.Value.ToString("d MMMM", Fmt.Ru) · найдено сеансов: @Model.Sessions.Count</p>
+<div class="d-flex flex-wrap gap-2 mb-3 day-tabs">
+    @for (int i = 0; i < 7; i++) { var d = DateTime.Today.AddDays(i); <a class="btn btn-sm @(d == Model.Date ? "btn-primary" : "btn-outline-secondary")" href="?Date=@d.ToString("yyyy-MM-dd")&City=@Model.City&Cinema=@Model.Cinema&Movie=@Model.Movie&Genre=@Model.Genre&Format=@Model.Format&Time=@Model.Time&Sort=@Model.Sort">@Fmt.Day(d)</a> }
+</div>
+<form class="card card-body mb-4" method="get">
+    <input type="hidden" name="Date" value="@Model.Date.Value.ToString("yyyy-MM-dd")" />
+    <div class="row g-2 align-items-end">
+        <div class="col-6 col-lg-2"><label class="form-label">Город</label><select class="form-select" name="City"><option value="">Все</option>@foreach (var c in Model.Cities) {<option selected="@(Model.City == c)">@c</option>}</select></div>
+        <div class="col-6 col-lg-2"><label class="form-label">Кинотеатр</label><select class="form-select" name="Cinema"><option value="">Все</option>@foreach (var c in Model.CinemaList) {<option value="@c.Id" selected="@(Model.Cinema == c.Id)">@c.Name</option>}</select></div>
+        <div class="col-6 col-lg-2"><label class="form-label">Фильм</label><select class="form-select" name="Movie"><option value="">Все</option>@foreach (var m in Model.MovieList) {<option value="@m.Id" selected="@(Model.Movie == m.Id)">@m.Title</option>}</select></div>
+        <div class="col-6 col-lg-2"><label class="form-label">Жанр</label><select class="form-select" name="Genre"><option value="">Все</option>@foreach (var g in Model.Genres) {<option value="@g.Id" selected="@(Model.Genre == g.Id)">@g.Name</option>}</select></div>
+        <div class="col-4 col-lg-1"><label class="form-label">Формат</label><select class="form-select" name="Format"><option value="">Все</option>@foreach (var f in Movie.AllFormats) {<option selected="@(Model.Format == f)">@f</option>}</select></div>
+        <div class="col-4 col-lg-1"><label class="form-label">Время</label><select class="form-select" name="Time"><option value="">Любое</option><option value="morning" selected="@(Model.Time == "morning")">Утро</option><option value="day" selected="@(Model.Time == "day")">День</option><option value="evening" selected="@(Model.Time == "evening")">Вечер</option></select></div>
+        <div class="col-4 col-lg-2"><label class="form-label">Сортировка</label><select class="form-select" name="Sort"><option value="time" selected="@(Model.Sort == "time")">По времени</option><option value="price" selected="@(Model.Sort == "price")">По цене</option><option value="popular" selected="@(Model.Sort == "popular")">По популярности</option></select></div>
+        <div class="col-12 d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-funnel"></i> Показать</button><a class="btn btn-outline-secondary" href="/Schedule">Сбросить</a></div>
+    </div>
+</form>
+@if (Model.Sessions.Count == 0) { <div class="empty"><i class="bi bi-calendar-x"></i>Сеансов не найдено. Выберите другой день или измените фильтры.</div> }
+else
+{
+    <div class="table-responsive card"><table class="table table-hover mb-0">
+        <thead><tr><th>Время</th><th>Фильм</th><th>Кинотеатр, зал</th><th>Формат</th><th>Цена</th><th>Свободно</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var s in Model.Sessions) {
+            var x = s.Session;
+            <tr>
+                <td class="fw-bold fs-5">@x.StartTime.ToString("HH:mm")</td>
+                <td><a class="fw-semibold" href="/Movies/Details/@x.MovieId">@x.Movie.Title</a> <span class="badge text-bg-dark">@x.Movie.AgeRating</span>
+                    <div class="small text-muted">@x.Movie.Genre.Name · @Fmt.Duration(x.Movie.DurationMin)@if (x.EventTitle != null) {<span class="text-primary fw-semibold"> · <i class="bi bi-stars"></i> @x.EventTitle</span>}</div></td>
+                <td>@x.Hall.Cinema.Name<div class="small text-muted">@x.Hall.Cinema.City · @x.Hall.Name</div></td>
+                <td><span class="fmt @x.Format">@x.Format</span></td>
+                <td class="text-nowrap">от @s.PriceFrom руб.</td>
+                <td style="min-width:110px">@s.Free из @s.Seats<div class="load-bar"><span style="width:@((int)(s.Load * 100))%"></span></div></td>
+                <td>@if (s.Free > 0) {<a class="btn btn-sm btn-primary" href="/Tickets/Buy/@x.Id">Билеты</a>} else {<span class="text-muted">мест нет</span>}</td>
+            </tr>
+        }
+        </tbody>
+    </table></div>
+}

@@ -1,0 +1,5 @@
+@page
+@model CinemaNetwork.Pages.Account.AccessDeniedModel
+@{ ViewData["Title"] = "Доступ запрещён"; }
+<div class="empty"><i class="bi bi-shield-lock text-danger"></i><h1 class="h3">Доступ запрещён</h1>
+<p>У вашей роли (<b>@User.RoleName()</b>) нет прав на этот раздел.</p><a class="btn btn-primary" href="/">На главную</a></div>

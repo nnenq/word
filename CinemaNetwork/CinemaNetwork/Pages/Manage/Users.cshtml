@@ -1,0 +1,17 @@
+@page
+@model CinemaNetwork.Pages.Manage.UsersModel
+@{ ViewData["Title"] = "Пользователи"; }
+<div class="d-flex justify-content-between align-items-center"><h1 class="page-title">Пользователи и роли</h1><a class="btn btn-primary" href="/Manage/UserEdit"><i class="bi bi-person-plus"></i> Новый сотрудник</a></div>
+<form class="d-flex flex-wrap gap-2 my-3">
+    <input class="form-control" style="max-width:300px" name="Q" value="@Model.Q" placeholder="ФИО, логин, e-mail, телефон" />
+    <select class="form-select" name="Role" style="max-width:240px"><option value="">Все роли</option>@foreach (var r in Model.Roles) {<option value="@r.Code" selected="@(Model.Role == r.Code)">@r.Name</option>}</select>
+    <button class="btn btn-outline-primary">Найти</button>
+</form>
+<p class="small text-muted">Найдено: @Model.Items.Count</p>
+<div class="card table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th>ФИО</th><th>Логин</th><th>E-mail, телефон</th><th>Роль</th><th>Кинотеатр</th><th>Создан</th><th>Статус</th><th></th></tr></thead>
+    <tbody>@foreach (var u in Model.Items) {
+        <tr><td class="fw-semibold">@u.FullName</td><td>@u.Login</td><td class="small">@u.Email<br />@u.Phone</td><td><span class="role-chip">@u.Role.Name</span></td><td>@u.Cinema?.Name</td><td>@u.CreatedAt.ToString("dd.MM.yyyy")</td>
+            <td>@if (u.IsBlocked) {<span class="st st-return">заблокирован</span>} else {<span class="st st-paid">активен</span>}</td><td><a class="btn btn-sm btn-outline-primary" href="/Manage/UserEdit/@u.Id">Изменить</a></td></tr>
+    }</tbody>
+</table></div>

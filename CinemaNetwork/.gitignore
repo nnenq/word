@@ -1,0 +1,8 @@
+bin/
+obj/
+.vs/
+*.user
+CinemaNetwork/App_Data/
+CinemaNetwork/wwwroot/uploads/
+tools/results.json
+tools/node_modules/

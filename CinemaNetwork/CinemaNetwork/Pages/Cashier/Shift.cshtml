@@ -1,0 +1,53 @@
+@page
+@model CinemaNetwork.Pages.Cashier.ShiftModel
+@{ ViewData["Title"] = "Кассовая смена"; var v = Model.View; var sm = Model.Summary; }
+<h1 class="page-title">Кассовая смена</h1>
+@if (v == null || v.CashierId == Model.Cashier.Id) { <partial name="_ShiftBar" model="Model" /> }
+@if (v == null) { <div class="empty"><i class="bi bi-journal-x"></i>Открытой смены нет. <a href="/Manage/CashShifts">История смен</a></div> }
+else
+{
+    <div class="card mb-3"><div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+            <div><div class="fw-bold fs-5">Смена №@v.Id · «@v.Cinema.Name»</div>
+                <div class="text-muted">Кассир: @v.Cashier.FullName · открыта @v.OpenedAt.ToString("dd.MM.yyyy HH:mm") @(v.ClosedAt != null ? "· закрыта " + v.ClosedAt?.ToString("dd.MM.yyyy HH:mm") : "· открыта сейчас")</div></div>
+            <button class="btn btn-outline-primary no-print" onclick="window.print()"><i class="bi bi-printer"></i> Печать отчёта (Z-отчёт)</button>
+        </div>
+        <div class="row g-3 mt-1">
+            <div class="col-6 col-lg-3"><div class="kpi"><div class="l">Продажа билетов</div><div class="v">@Fmt.Money(sm!.TicketSales)</div><div class="small text-muted">билетов: @sm.Tickets</div></div></div>
+            <div class="col-6 col-lg-3"><div class="kpi"><div class="l">Возвраты</div><div class="v text-danger">−@Fmt.Money(sm.TicketRefunds)</div></div></div>
+            <div class="col-6 col-lg-3"><div class="kpi"><div class="l">Кинобар</div><div class="v">@Fmt.Money(sm.BarSales)</div></div></div>
+            <div class="col-6 col-lg-3"><div class="kpi"><div class="l">Итого выручка</div><div class="v">@Fmt.Money(sm.TicketSales - sm.TicketRefunds + sm.BarSales)</div></div></div>
+        </div>
+        <table class="table table-sm mt-3" style="max-width:560px">
+            <tr><td>Наличные на начало смены</td><td class="text-end">@Fmt.Money(v.OpeningCash)</td></tr>
+            <tr><td>+ продажи наличными</td><td class="text-end">@Fmt.Money(sm.CashSales)</td></tr>
+            <tr><td>− возвраты наличными</td><td class="text-end">@Fmt.Money(sm.CashRefunds)</td></tr>
+            <tr><td>+ внесено / − изъято</td><td class="text-end">@Fmt.Money(sm.CashIn) / @Fmt.Money(sm.CashOut)</td></tr>
+            <tr class="fw-bold"><td>Должно быть наличных</td><td class="text-end">@Fmt.Money(sm.ExpectedCash)</td></tr>
+            <tr><td>Безналичные продажи (карта)</td><td class="text-end">@Fmt.Money(sm.CardSales)</td></tr>
+            @if (v.ClosingCash != null) { <tr class="fw-bold"><td>Пересчитано при закрытии</td><td class="text-end">@Fmt.Money(v.ClosingCash.Value) @{ var d = v.ClosingCash.Value - sm.ExpectedCash; } <span class="@(d == 0 ? "ok-text" : "low")">(@(d >= 0 ? "+" : "")@d)</span></td></tr> }
+        </table>
+        @if (v.ClosedAt == null && v.CashierId == Model.Cashier.Id)
+        {
+            <div class="row g-3 no-print">
+                <div class="col-md-6"><form method="post" asp-page-handler="Move" class="card card-body">
+                    <b>Внесение / изъятие наличных</b>
+                    <div class="d-flex gap-2 mt-2"><input class="form-control" type="number" name="amount" min="1" placeholder="Сумма" required /><select class="form-select" name="cashIn"><option value="true">Внести</option><option value="false">Изъять</option></select></div>
+                    <input class="form-control mt-2" name="note" placeholder="Комментарий (например, инкассация)" />
+                    <button class="btn btn-outline-primary mt-2">Провести</button>
+                </form></div>
+                <div class="col-md-6"><form method="post" asp-page-handler="Close" class="card card-body" data-confirm="Закрыть смену? После закрытия продажи будут недоступны до открытия новой смены.">
+                    <b>Закрытие смены</b>
+                    <label class="form-label mt-2">Пересчитанные наличные в кассе</label><input class="form-control" type="number" name="countedCash" min="0" value="@sm.ExpectedCash" required />
+                    <input class="form-control mt-2" name="note" placeholder="Комментарий" />
+                    <button class="btn btn-danger mt-2">Закрыть смену</button>
+                </form></div>
+            </div>
+        }
+    </div></div>
+    <h2 class="h5 fw-bold">Операции смены (@sm.Operations)</h2>
+    <div class="card table-responsive"><table class="table table-sm mb-0">
+        <thead><tr><th>Время</th><th>Операция</th><th>Оплата</th><th class="text-end">Сумма</th><th>Комментарий</th></tr></thead>
+        <tbody>@foreach (var o in Model.Operations) {<tr><td>@o.CreatedAt.ToString("dd.MM HH:mm")</td><td>@Fmt.Kind(o.Kind)</td><td>@Fmt.Payment(o.Method)</td><td class="text-end fw-semibold @(o.Signed < 0 ? "low" : "")">@Fmt.Money(o.Signed)</td><td class="small">@o.Note</td></tr>}</tbody>
+    </table></div>
+}

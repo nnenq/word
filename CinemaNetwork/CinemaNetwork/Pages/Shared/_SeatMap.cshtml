@@ -1,0 +1,23 @@
+@model (List<OrderService.SeatView> Seats, string InputId, int Max)
+@{ var rows = Model.Seats.GroupBy(s => s.Seat.Row).OrderBy(g => g.Key); }
+<div class="hall-wrap"><div class="hall" data-seat-map data-input="@Model.InputId" data-max="@Model.Max">
+    <div class="screen"></div>
+    @foreach (var row in rows)
+    {
+        <div class="seat-row"><span class="rn">@row.Key</span>
+        @foreach (var s in row)
+        {
+            var cls = s.State switch { OrderService.SeatState.Sold => "sold", OrderService.SeatState.Booked => "booked", OrderService.SeatState.Broken => "broken", _ => "" };
+            var title = $"Ряд {s.Seat.Row}, место {s.Seat.Number} · {s.Seat.Category.Name} · {s.Price} руб." + s.State switch { OrderService.SeatState.Sold => " · продано", OrderService.SeatState.Booked => " · забронировано", OrderService.SeatState.Broken => " · неисправно", _ => "" };
+            <button type="button" class="seat @cls" style="--c:@s.Seat.Category.Color" title="@title" disabled="@(s.State != OrderService.SeatState.Free)"
+                    data-key="@s.Seat.Row-@s.Seat.Number" data-row="@s.Seat.Row" data-num="@s.Seat.Number" data-cat="@s.Seat.Category.Name" data-price="@s.Price">@(s.State == OrderService.SeatState.Free ? s.Seat.Number.ToString() : "")</button>
+        }
+        <span class="rn">@row.Key</span></div>
+    }
+    <div class="legend">
+        @foreach (var c in Model.Seats.Select(s => s.Seat.Category).DistinctBy(c => c.Id).OrderBy(c => c.PricePercent)) {
+            <span><span class="seat" style="--c:@c.Color"></span>@c.Name — @Model.Seats.First(s => s.Seat.SeatCategoryId == c.Id).Price руб.</span>
+        }
+        <span><span class="seat sold"></span>Продано</span><span><span class="seat booked"></span>Бронь</span><span><span class="seat broken" style="--c:#ef4444"></span>Неисправно</span>
+    </div>
+</div></div>

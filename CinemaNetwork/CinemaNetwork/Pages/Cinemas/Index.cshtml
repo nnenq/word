@@ -1,0 +1,27 @@
+@page
+@model CinemaNetwork.Pages.Cinemas.IndexModel
+@{ ViewData["Title"] = "Кинотеатры"; }
+<h1 class="page-title">Кинотеатры сети</h1>
+<p class="page-sub">Выберите кинотеатр рядом с вами</p>
+<form class="d-flex flex-wrap gap-2 mb-4" method="get">
+    <select class="form-select" name="City" style="max-width:220px" onchange="this.form.submit()"><option value="">Все города</option>@foreach (var c in Model.Cities) {<option selected="@(Model.City == c)">@c</option>}</select>
+    <input class="form-control" style="max-width:300px" name="Q" value="@Model.Q" placeholder="Название или адрес" />
+    <button class="btn btn-primary">Найти</button>
+</form>
+@if (Model.Cinemas.Count == 0) { <div class="empty"><i class="bi bi-geo"></i>Кинотеатры не найдены.</div> }
+<div class="row g-3">
+    @foreach (var c in Model.Cinemas) {
+        <div class="col-md-6 col-xl-4"><div class="card h-100">
+            @if (!string.IsNullOrEmpty(c.Photo)) { <img src="@c.Photo" class="card-img-top" style="height:180px;object-fit:cover" alt="@c.Name" /> }
+            else { <div class="poster-ph" style="height:140px;border-radius:.7rem .7rem 0 0;background:linear-gradient(135deg,hsl(@Fmt.Hue(c.Id + 3),55%,35%),hsl(@((Fmt.Hue(c.Id + 3) + 70) % 360),60%,20%))"><div><i class="bi bi-camera-reels fs-2 d-block"></i>@c.Name</div></div> }
+            <div class="card-body">
+                <h2 class="h5 fw-bold mb-1">@c.Name</h2>
+                <div class="text-muted"><i class="bi bi-geo-alt"></i> @c.City, @c.Address</div>
+                <div class="text-muted"><i class="bi bi-clock"></i> @c.Hours · <i class="bi bi-telephone"></i> @c.Phone</div>
+                <div class="mt-2 small">@c.Halls.Count @Fmt.Plural(c.Halls.Count, "зал", "зала", "залов"), @c.Halls.Sum(h => h.Seats.Count) мест · форматы: @string.Join(", ", c.Halls.SelectMany(h => h.Formats.Split(',')).Distinct())</div>
+                <div class="small">Сеансов сегодня: <b>@Model.Today.GetValueOrDefault(c.Id)</b></div>
+            </div>
+            <div class="card-footer bg-transparent"><a class="btn btn-primary w-100" href="/Cinemas/Details/@c.Id">Расписание и залы</a></div>
+        </div></div>
+    }
+</div>

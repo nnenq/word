@@ -1,0 +1,47 @@
+@page
+@model CinemaNetwork.Pages.Cashier.OrdersModel
+@{ ViewData["Title"] = "Заказы и возвраты"; }
+<h1 class="page-title">Заказы, брони и возвраты</h1>
+<partial name="_ShiftBar" model="Model" />
+<form class="d-flex flex-wrap gap-2 mb-3" method="get">
+    <input class="form-control" style="max-width:340px" name="Q" value="@Model.Q" placeholder="Номер заказа, номер билета, имя или телефон" autofocus />
+    <select class="form-select" name="Status" style="max-width:200px"><option value="">Все статусы</option>@foreach (var st in Enum.GetValues<OrderStatus>()) {<option value="@st" selected="@(Model.Status == st.ToString())">@Fmt.Status(st)</option>}</select>
+    <button class="btn btn-primary">Найти</button>
+</form>
+<p class="small text-muted">@(string.IsNullOrWhiteSpace(Model.Q) ? "Показаны заказы на сеансы сегодня и завтра." : $"Найдено: {Model.Orders.Count}")</p>
+@if (Model.Orders.Count == 0) { <div class="empty"><i class="bi bi-receipt"></i>Заказы не найдены.</div> }
+@foreach (var o in Model.Orders)
+{
+    var s = o.Session;
+    var returnable = o.Tickets.Where(t => OrderService.CanReturn(t, o, Model.Cashier.Id, true) == null).ToList();
+    <div class="card mb-2"><div class="card-body py-2">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+            <div>
+                <b>№ @o.Number</b> <span class="st @Fmt.Badge(o.Status)">@Fmt.Status(o.Status)</span> · @o.CustomerName @(o.CustomerPhone != null ? "· " + o.CustomerPhone : "")
+                <div class="small">@s.Movie.Title · @s.StartTime.ToString("dd.MM HH:mm") · @s.Hall.Cinema.Name, @s.Hall.Name · места: @string.Join(", ", o.Tickets.Select(t => $"{t.Row}-{t.Seat}"))</div>
+                <div class="small text-muted">@o.Channel · @Fmt.Payment(o.Payment) · @Fmt.Money(o.Total)@(o.RefundedAmount > 0 ? " · возвращено " + Fmt.Money(o.RefundedAmount) : "")@(o.Status == OrderStatus.Booked ? " · бронь до " + o.BookingExpiresAt?.ToString("HH:mm") : "")</div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 align-items-start">
+                @if (o.Status == OrderStatus.Booked)
+                {
+                    <form method="post" asp-page-handler="Pay" asp-route-id="@o.Id" asp-route-q="@Model.Q" class="d-flex gap-1">
+                        <select name="payment" class="form-select form-select-sm"><option value="Cash">Наличные</option><option value="Card">Карта</option></select>
+                        <button class="btn btn-sm btn-success text-nowrap">Оплатить</button>
+                    </form>
+                    <form method="post" asp-page-handler="Cancel" asp-route-id="@o.Id" asp-route-q="@Model.Q" data-confirm="Отменить бронь?"><button class="btn btn-sm btn-outline-danger">Отменить</button></form>
+                }
+                @if (o.Status != OrderStatus.Booked) { <a class="btn btn-sm btn-outline-primary" href="/Cabinet/Order/@o.Id"><i class="bi bi-printer"></i> Билеты и чек</a> }
+            </div>
+        </div>
+        @if (returnable.Count > 0)
+        {
+            <details class="mt-1"><summary class="small text-danger">Возврат</summary>
+                <form method="post" asp-page-handler="Return" asp-route-id="@o.Id" asp-route-q="@Model.Q" class="mt-1" data-confirm="Оформить возврат выбранных билетов?">
+                    @foreach (var t in returnable) { <label class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="tickets" value="@t.Id" checked /> @t.Row-@t.Seat (@Fmt.Money(t.Price))</label> }
+                    <input class="form-control form-control-sm d-inline-block" style="max-width:240px" name="reason" placeholder="Причина возврата" />
+                    <button class="btn btn-sm btn-danger">Вернуть</button>
+                </form>
+            </details>
+        }
+    </div></div>
+}

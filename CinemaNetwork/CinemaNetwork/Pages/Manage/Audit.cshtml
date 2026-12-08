@@ -1,0 +1,15 @@
+@page
+@model CinemaNetwork.Pages.Manage.AuditModel
+@{ ViewData["Title"] = "Журнал действий"; }
+<h1 class="page-title">Журнал действий пользователей</h1>
+<form class="d-flex flex-wrap gap-2 mb-3">
+    <input class="form-control" type="date" name="From" value="@Model.From?.ToString("yyyy-MM-dd")" style="max-width:170px" /><input class="form-control" type="date" name="To" value="@Model.To?.ToString("yyyy-MM-dd")" style="max-width:170px" />
+    <input class="form-control" name="Q" value="@Model.Q" placeholder="Пользователь, действие, текст" style="max-width:280px" />
+    <button class="btn btn-outline-primary">Показать</button>
+    <a class="btn btn-outline-success" href="?From=@Model.From?.ToString("yyyy-MM-dd")&To=@Model.To?.ToString("yyyy-MM-dd")&Q=@Model.Q&export=true"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+</form>
+<p class="small text-muted">Записей: @Model.Items.Count</p>
+<div class="card table-responsive"><table class="table table-sm table-hover mb-0">
+    <thead><tr><th>Время</th><th>Пользователь</th><th>Действие</th><th>Подробности</th><th>Кинотеатр</th><th>IP</th></tr></thead>
+    <tbody>@foreach (var a in Model.Items.Take(500)) {<tr><td class="text-nowrap">@a.CreatedAt.ToString("dd.MM.yyyy HH:mm:ss")</td><td>@a.UserLogin</td><td class="fw-semibold">@a.Action</td><td class="small">@a.Details</td><td class="small">@(a.CinemaId is int c ? Model.CinemaNames.GetValueOrDefault(c) : "")</td><td class="small text-muted">@a.Ip</td></tr>}</tbody>
+</table></div>

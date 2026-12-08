@@ -1,0 +1,18 @@
+@page
+@model CinemaNetwork.Pages.Manage.CashShiftsModel
+@{ ViewData["Title"] = "Кассовые смены"; }
+<h1 class="page-title">Кассовые смены и контроль работы касс</h1>
+<form class="d-flex flex-wrap gap-2 mb-3"><input class="form-control" type="date" name="From" value="@Model.From?.ToString("yyyy-MM-dd")" style="max-width:180px" /><input class="form-control" type="date" name="To" value="@Model.To?.ToString("yyyy-MM-dd")" style="max-width:180px" /><button class="btn btn-outline-primary">Показать</button></form>
+@if (Model.Items.Count == 0) { <div class="empty"><i class="bi bi-journal"></i>Смен за период нет.</div> }
+else {
+<div class="card table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th>№</th><th>Кинотеатр</th><th>Кассир</th><th>Открыта – закрыта</th><th class="text-end">Билеты</th><th class="text-end">Возвраты</th><th class="text-end">Бар</th><th class="text-end">Наличные (ожид./факт)</th><th></th></tr></thead>
+    <tbody>@foreach (var (s, m) in Model.Items) {
+        var diff = s.ClosingCash is int cc ? cc - m.ExpectedCash : (int?)null;
+        <tr><td>@s.Id</td><td>@s.Cinema.Name</td><td>@s.Cashier.FullName</td><td class="small">@s.OpenedAt.ToString("dd.MM HH:mm") – @(s.ClosedAt?.ToString("HH:mm") ?? "открыта")</td>
+            <td class="text-end">@Fmt.Money(m.TicketSales)<div class="small text-muted">@m.Tickets бил.</div></td><td class="text-end low">@(m.TicketRefunds > 0 ? Fmt.Money(m.TicketRefunds) : "—")</td><td class="text-end">@Fmt.Money(m.BarSales)</td>
+            <td class="text-end">@Fmt.Money(m.ExpectedCash) / @(s.ClosingCash != null ? Fmt.Money(s.ClosingCash.Value) : "—")@if (diff != null && diff != 0) {<div class="low small">расхождение @diff</div>}</td>
+            <td>@if (User.Is(Access.Cashier)) {<a class="btn btn-sm btn-outline-primary" href="/Cashier/Shift?id=@s.Id">Отчёт</a>}</td></tr>
+    }</tbody>
+</table></div>
+}

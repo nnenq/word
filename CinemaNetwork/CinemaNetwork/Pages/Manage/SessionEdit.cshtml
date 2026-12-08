@@ -1,0 +1,36 @@
+@page "{id:int?}"
+@model CinemaNetwork.Pages.Manage.SessionEditModel
+@{ var e = Model.Existing; ViewData["Title"] = e == null ? "Новые сеансы" : "Сеанс"; }
+<h1 class="page-title">@(e == null ? "Добавить сеансы" : "Сеанс «" + e.Movie.Title + "»")</h1>
+@if (e != null) { <p class="page-sub">@e.Hall.Cinema.Name, @e.Hall.Name · @e.StartTime.ToString("dd.MM.yyyy HH:mm") · билетов продано и забронировано: @Model.TicketsSold @if (e.IsCancelled) {<span class="st st-cancel">отменён: @e.CancelReason</span>}</p> }
+<div class="row g-4">
+<div class="col-lg-7"><div class="card"><div class="card-body">
+<form method="post" novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    @if (Model.Created.Count > 0) { <ul class="small text-danger">@foreach (var c in Model.Created) {<li>@c</li>}</ul> }
+    <div class="row g-3">
+        <div class="col-md-6"><label class="form-label">Фильм *</label><select class="form-select" asp-for="Form.MovieId"><option value="0">— выберите —</option>@foreach (var m in Model.Movies) {<option value="@m.Id">@m.Title (@m.DurationMin мин, @m.Formats)</option>}</select><span asp-validation-for="Form.MovieId" class="text-danger"></span></div>
+        <div class="col-md-6"><label class="form-label">Зал *</label><select class="form-select" asp-for="Form.HallId"><option value="0">— выберите —</option>@foreach (var h in Model.Halls) {<option value="@h.Id">@h.Cinema.Name · @h.Name (@h.Formats)</option>}</select><span asp-validation-for="Form.HallId" class="text-danger"></span></div>
+        <div class="col-md-4"><label class="form-label">@(e == null ? "Дата (с)" : "Дата")</label><input class="form-control" asp-for="Form.Date" type="date" /></div>
+        @if (e == null) { <div class="col-md-4"><label class="form-label">по (для серии)</label><input class="form-control" asp-for="Form.DateTo" type="date" /><span asp-validation-for="Form.DateTo" class="text-danger"></span></div> }
+        <div class="col-md-4"><label class="form-label">Время начала *</label><input class="form-control" asp-for="Form.Times" placeholder="10:00, 14:30, 19:00" /><span asp-validation-for="Form.Times" class="text-danger"></span></div>
+        <div class="col-md-4"><label class="form-label">Формат</label><select class="form-select" asp-for="Form.Format">@foreach (var f in Movie.AllFormats) {<option>@f</option>}</select></div>
+        <div class="col-md-4"><label class="form-label">Базовая цена, руб.</label><input class="form-control" asp-for="Form.BasePrice" type="number" /><span asp-validation-for="Form.BasePrice" class="text-danger"></span></div>
+        <div class="col-md-8"><label class="form-label">Специальный показ / мероприятие</label><input class="form-control" asp-for="Form.EventTitle" placeholder="Например: «Показ с лекцией режиссёра»" /></div>
+    </div>
+    <div class="form-text mt-2">Система проверяет: период проката фильма, формат зала и фильма, режим работы кинотеатра и отсутствие пересечений в зале с учётом длительности фильма и перерыва @ScheduleService.BreakMinutes минут на уборку. @(e == null ? "Чтобы создать серию, укажите дату «по» и несколько времён через запятую." : "")</div>
+    <div class="d-flex gap-2 mt-3"><button class="btn btn-primary">Сохранить</button><a class="btn btn-outline-secondary" href="/Manage/Sessions?Date=@Model.Form.Date.ToString("yyyy-MM-dd")">Отмена</a></div>
+</form>
+</div></div></div>
+@if (e != null && !e.IsCancelled)
+{
+    <div class="col-lg-5"><div class="card border-danger"><div class="card-header text-danger">Отмена сеанса</div><div class="card-body">
+        <p class="small">Все брони снимаются, оплаченные билеты возвращаются автоматически, посетители получают уведомления.</p>
+        <form method="post" asp-page-handler="Cancel" asp-route-id="@e.Id" data-confirm="Отменить сеанс? Деньги за билеты будут возвращены.">
+            <input class="form-control mb-2" name="CancelReason" placeholder="Причина отмены (увидят посетители)" required />
+            <button class="btn btn-danger">Отменить сеанс</button>
+        </form>
+        @if (Model.TicketsSold == 0) { <form method="post" asp-page-handler="Delete" asp-route-id="@e.Id" class="mt-3" data-confirm="Удалить сеанс полностью?"><button class="btn btn-sm btn-outline-danger">Удалить (билетов не было)</button></form> }
+    </div></div></div>
+}
+</div>

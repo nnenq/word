@@ -1,0 +1,67 @@
+@page
+@model IndexModel
+@{ ViewData["Title"] = "Афиша сети кинотеатров"; }
+<div class="hero mb-4">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <h1 class="display-6">Кино рядом с вами</h1>
+            <p class="lead">@Model.Cinemas.Count @Fmt.Plural(Model.Cinemas.Count, "кинотеатр", "кинотеатра", "кинотеатров") сети в @Model.Cinemas.Select(c => c.City).Distinct().Count() городах. Выбирайте фильм, место в зале и покупайте билет онлайн — электронный билет с QR-кодом сразу в личном кабинете.</p>
+            <form action="/Schedule" class="d-flex flex-wrap gap-2">
+                <select name="City" class="form-select" style="max-width:200px"><option value="">Все города</option>@foreach (var c in Model.Cinemas.Select(c => c.City).Distinct()) {<option>@c</option>}</select>
+                <button class="btn btn-light fw-semibold"><i class="bi bi-calendar3"></i> Расписание на сегодня</button>
+            </form>
+        </div>
+        <div class="col-lg-5">
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (var s in Model.Nearest.Take(6)) {
+                    <a class="btn btn-sm btn-outline-light text-start" href="/Tickets/Buy/@s.Session.Id"><b>@s.Session.StartTime.ToString("HH:mm")</b> @s.Session.Movie.Title<br /><small class="opacity-75">@s.Session.Hall.Cinema.Name · от @s.PriceFrom руб.</small></a>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.Recommended.Count > 0)
+{
+    <h2 class="section-title h4"><i class="bi bi-stars text-warning"></i> Рекомендуем вам</h2>
+    <div class="row g-3 mb-2">
+        @foreach (var r in Model.Recommended) {
+            <div class="col-6 col-md-4 col-lg-2"><partial name="_MovieCard" model="r.Movie" /><div class="small text-muted mt-1"><i class="bi bi-lightbulb"></i> @r.Reason</div></div>
+        }
+    </div>
+}
+
+<div class="d-flex justify-content-between align-items-end"><h2 class="section-title h4">Сейчас в прокате</h2><a href="/Movies">Вся афиша <i class="bi bi-arrow-right"></i></a></div>
+<div class="row g-3">
+    @foreach (var m in Model.Now) { <div class="col-6 col-md-4 col-lg-2"><partial name="_MovieCard" model="m" /></div> }
+</div>
+
+@if (Model.Soon.Count > 0)
+{
+    <h2 class="section-title h4">Скоро в кино</h2>
+    <div class="row g-3">@foreach (var m in Model.Soon) { <div class="col-6 col-md-4 col-lg-2"><partial name="_MovieCard" model="m" /></div> }</div>
+}
+
+@if (Model.Promotions.Count > 0)
+{
+    <div class="d-flex justify-content-between align-items-end"><h2 class="section-title h4">Акции</h2><a href="/Promotions">Все акции <i class="bi bi-arrow-right"></i></a></div>
+    <div class="row g-3">
+        @foreach (var p in Model.Promotions) {
+            <div class="col-md-6 col-lg-3"><div class="card h-100"><div class="card-body">
+                <div class="display-6 fw-bold text-primary">−@p.DiscountPercent %</div>
+                <div class="fw-semibold">@p.Name</div><div class="small text-muted">@p.Description</div>
+            </div></div></div>
+        }
+    </div>
+}
+
+<h2 class="section-title h4">Наши кинотеатры</h2>
+<div class="row g-3">
+    @foreach (var c in Model.Cinemas) {
+        <div class="col-md-4"><a class="card h-100 text-reset" href="/Cinemas/Details/@c.Id"><div class="card-body">
+            <div class="fw-bold fs-5"><i class="bi bi-camera-reels text-primary"></i> @c.Name</div>
+            <div class="text-muted"><i class="bi bi-geo-alt"></i> @c.City, @c.Address</div>
+            <div class="small mt-2">@c.Halls.Count @Fmt.Plural(c.Halls.Count, "зал", "зала", "залов") · @c.Hours · @string.Join(", ", c.Halls.SelectMany(h => h.Formats.Split(',')).Distinct())</div>
+        </div></a></div>
+    }
+</div>

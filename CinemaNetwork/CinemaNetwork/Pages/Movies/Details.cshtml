@@ -1,0 +1,45 @@
+@page "{id:int}"
+@model CinemaNetwork.Pages.Movies.DetailsModel
+@{ var m = Model.Movie; ViewData["Title"] = m.Title; }
+<div class="row g-4">
+    <div class="col-md-4 col-lg-3"><div class="poster-big"><partial name="_Poster" model="m" /></div></div>
+    <div class="col-md-8 col-lg-9">
+        <div class="d-flex flex-wrap gap-2 mb-2">
+            <span class="st @(m.Status == MovieStatus.InRental ? "st-paid" : m.Status == MovieStatus.Expected ? "st-open" : "st-cancel")">@Fmt.Status(m.Status)</span>
+            <span class="badge text-bg-dark">@m.AgeRating</span>
+            @foreach (var f in m.Formats.Split(',')) { <span class="fmt @f">@f</span> }
+        </div>
+        <h1 class="page-title">@m.Title</h1>
+        <p class="text-muted fs-5">@m.Genre.Name · @m.Year · @m.Country · @Fmt.Duration(m.DurationMin)@if (m.Rating > 0) {<span> · <i class="bi bi-star-fill text-warning"></i> @m.Rating.ToString("0.0")</span>}</p>
+        <p>@m.Description</p>
+        <dl class="row mb-2">
+            <dt class="col-sm-3">Режиссёр</dt><dd class="col-sm-9">@m.Director</dd>
+            <dt class="col-sm-3">В ролях</dt><dd class="col-sm-9">@m.Cast</dd>
+            <dt class="col-sm-3">Период проката</dt><dd class="col-sm-9">@m.RentalStart.ToString("d MMMM yyyy", Fmt.Ru) — @m.RentalEnd.ToString("d MMMM yyyy", Fmt.Ru)</dd>
+            <dt class="col-sm-3">Продано билетов</dt><dd class="col-sm-9">@Model.SoldTotal</dd>
+        </dl>
+        @if (Model.Trailer != null) { <iframe class="trailer mb-3" src="@Model.Trailer" title="Трейлер" allowfullscreen loading="lazy"></iframe> }
+        else if (!string.IsNullOrEmpty(m.TrailerUrl)) { <a class="btn btn-outline-primary mb-3" href="@m.TrailerUrl" target="_blank" rel="noopener"><i class="bi bi-play-circle"></i> Смотреть трейлер</a> }
+    </div>
+</div>
+
+<h2 class="section-title h4" id="schedule">Расписание сеансов</h2>
+@if (Model.Days.Count == 0) { <div class="empty"><i class="bi bi-calendar-x"></i>Ближайших сеансов нет.</div> }
+else
+{
+    <div class="d-flex flex-wrap gap-2 mb-3 day-tabs">
+        @foreach (var d in Model.Days) { <a class="btn btn-sm @(d == Model.Date ? "btn-primary" : "btn-outline-secondary")" href="?Date=@d.ToString("yyyy-MM-dd")&City=@Model.City#schedule">@Fmt.Day(d)</a> }
+    </div>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a class="btn btn-sm @(Model.City == null ? "btn-dark" : "btn-outline-secondary")" href="?Date=@Model.Date?.ToString("yyyy-MM-dd")#schedule">Все города</a>
+        @foreach (var c in Model.Cities) { <a class="btn btn-sm @(Model.City == c ? "btn-dark" : "btn-outline-secondary")" href="?Date=@Model.Date?.ToString("yyyy-MM-dd")&City=@c#schedule">@c</a> }
+    </div>
+    @if (Model.Sessions.Count == 0) { <div class="empty"><i class="bi bi-calendar-x"></i>На этот день сеансов нет.</div> }
+    @foreach (var g in Model.Sessions.GroupBy(s => s.Session.Hall.Cinema))
+    {
+        <div class="card mb-3"><div class="card-body">
+            <div class="fw-bold mb-2"><a href="/Cinemas/Details/@g.Key.Id">@g.Key.Name</a> <span class="text-muted fw-normal">· @g.Key.City, @g.Key.Address</span></div>
+            @foreach (var s in g) { <partial name="_SessionChip" model="s" /> }
+        </div></div>
+    }
+}

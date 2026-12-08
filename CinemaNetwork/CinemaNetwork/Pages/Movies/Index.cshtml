@@ -1,0 +1,27 @@
+@page
+@model CinemaNetwork.Pages.Movies.IndexModel
+@{ ViewData["Title"] = "Афиша"; }
+<h1 class="page-title">Афиша</h1>
+<p class="page-sub">Найдено фильмов: @Model.Movies.Count</p>
+<form class="card card-body mb-4" method="get">
+    <div class="row g-2 align-items-end">
+        <div class="col-lg-3 col-md-6"><label class="form-label">Название, режиссёр, актёр</label><input class="form-control" name="Q" value="@Model.Q" placeholder="Поиск…" /></div>
+        <div class="col-lg-2 col-md-6"><label class="form-label">Жанр</label><select class="form-select" name="Genre"><option value="">Все жанры</option>@foreach (var g in Model.Genres) {<option value="@g.Id" selected="@(Model.Genre == g.Id)">@g.Name</option>}</select></div>
+        <div class="col-lg-2 col-md-4"><label class="form-label">Возраст</label><select class="form-select" name="Age"><option value="">Любой</option>@foreach (var a in Movie.AgeRatings) {<option value="@a" selected="@(Model.Age == a)">до @a</option>}</select></div>
+        <div class="col-lg-1 col-md-4"><label class="form-label">Рейтинг</label><select class="form-select" name="MinRating"><option value="">любой</option>@foreach (var r in new[] { 7.0, 7.5, 8.0 }) {<option value="@r.ToString(System.Globalization.CultureInfo.InvariantCulture)" selected="@(Model.MinRating == r)">от @r.ToString("0.0")</option>}</select></div>
+        <div class="col-lg-2 col-md-4"><label class="form-label">Прокат</label><select class="form-select" name="Status">
+            <option value="now" selected="@(Model.Status == "now")">Сейчас в прокате</option><option value="soon" selected="@(Model.Status == "soon")">Скоро (ожидается)</option>
+            <option value="finished" selected="@(Model.Status == "finished")">Прокат завершён</option><option value="all" selected="@(Model.Status == "all")">Все</option></select></div>
+        <div class="col-lg-2 col-md-6"><label class="form-label">Сортировка</label><select class="form-select" name="Sort">
+            <option value="popular" selected="@(Model.Sort == "popular")">По популярности</option><option value="rating" selected="@(Model.Sort == "rating")">По рейтингу</option>
+            <option value="new" selected="@(Model.Sort == "new")">Сначала новые</option><option value="title" selected="@(Model.Sort == "title")">По названию</option></select></div>
+        <div class="col-12 d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-funnel"></i> Показать</button><a class="btn btn-outline-secondary" href="/Movies">Сбросить</a></div>
+    </div>
+</form>
+@if (Model.Movies.Count == 0) { <div class="empty"><i class="bi bi-camera-reels"></i>Ничего не найдено. Измените условия поиска.</div> }
+<div class="row g-3">
+    @foreach (var m in Model.Movies) {
+        <div class="col-6 col-md-4 col-lg-3 col-xl-2"><partial name="_MovieCard" model="m" />
+            @if (Model.Popularity.GetValueOrDefault(m.Id) > 0) { <div class="small text-muted"><i class="bi bi-fire text-danger"></i> @Model.Popularity[m.Id] билетов за 2 недели</div> }</div>
+    }
+</div>

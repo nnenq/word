@@ -1,0 +1,36 @@
+@page "{id:int}"
+@model CinemaNetwork.Pages.Cinemas.DetailsModel
+@{ var c = Model.Cinema; ViewData["Title"] = c.Name; }
+<div class="row g-4 mb-3">
+    <div class="col-lg-8">
+        <h1 class="page-title">Кинотеатр «@c.Name»</h1>
+        <p class="text-muted fs-5"><i class="bi bi-geo-alt"></i> @c.City, @c.Address · <i class="bi bi-clock"></i> @c.Hours</p>
+        <p>@c.Description</p>
+        <p><i class="bi bi-telephone"></i> @c.Phone · <i class="bi bi-envelope"></i> @c.Email</p>
+    </div>
+    <div class="col-lg-4">@if (!string.IsNullOrEmpty(c.Photo)) { <img src="@c.Photo" class="img-fluid rounded-4" alt="@c.Name" /> }</div>
+</div>
+<h2 class="h5 fw-bold">Залы</h2>
+<div class="row g-3 mb-4">
+    @foreach (var h in c.Halls.Where(h => h.IsActive).OrderBy(h => h.Name)) {
+        <div class="col-md-6 col-lg-4"><div class="card h-100"><div class="card-body">
+            <div class="fw-bold">@h.Name @foreach (var f in h.Formats.Split(',')) {<span class="fmt @f ms-1">@f</span>}</div>
+            <div class="small text-muted">@h.Seats.Count мест: @string.Join(", ", h.Seats.GroupBy(s => s.Category.Name).Select(g => $"{g.Key} — {g.Count()}"))</div>
+            <div class="small mt-1">@h.Equipment</div>
+        </div></div></div>
+    }
+</div>
+<h2 class="h5 fw-bold" id="schedule">Расписание</h2>
+<div class="d-flex flex-wrap gap-2 mb-3 day-tabs">
+    @for (int i = 0; i < 7; i++) { var d = DateTime.Today.AddDays(i); <a class="btn btn-sm @(d == Model.Date ? "btn-primary" : "btn-outline-secondary")" href="?Date=@d.ToString("yyyy-MM-dd")#schedule">@Fmt.Day(d)</a> }
+</div>
+@if (Model.Sessions.Count == 0) { <div class="empty"><i class="bi bi-calendar-x"></i>На этот день сеансов нет.</div> }
+@foreach (var g in Model.Sessions.GroupBy(s => s.Session.Movie))
+{
+    <div class="card mb-3"><div class="card-body d-flex gap-3">
+        <a href="/Movies/Details/@g.Key.Id" style="width:70px;flex:none"><div class="poster-big" style="border-radius:.5rem"><partial name="_Poster" model="g.Key" /></div></a>
+        <div><a class="fw-bold fs-5" href="/Movies/Details/@g.Key.Id">@g.Key.Title</a> <span class="badge text-bg-dark">@g.Key.AgeRating</span>
+            <div class="text-muted small mb-2">@g.Key.Genre.Name · @Fmt.Duration(g.Key.DurationMin)</div>
+            @foreach (var s in g) { <partial name="_SessionChip" model="s" /> }</div>
+    </div></div>
+}

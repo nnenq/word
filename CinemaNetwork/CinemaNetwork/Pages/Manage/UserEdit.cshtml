@@ -1,0 +1,37 @@
+@page "{id:int?}"
+@model CinemaNetwork.Pages.Manage.UserEditModel
+@{ var e = Model.Existing; ViewData["Title"] = e == null ? "Новый пользователь" : "Пользователь " + e.Login; }
+<h1 class="page-title">@ViewData["Title"]</h1>
+<div class="row g-4">
+<div class="col-lg-7"><div class="card"><div class="card-body">
+<form method="post" novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="row g-3">
+        <div class="col-12"><label class="form-label">ФИО *</label><input class="form-control" asp-for="Form.FullName" /><span asp-validation-for="Form.FullName" class="text-danger"></span></div>
+        <div class="col-md-6"><label class="form-label">Логин *</label><input class="form-control" asp-for="Form.Login" /><span asp-validation-for="Form.Login" class="text-danger"></span></div>
+        <div class="col-md-6"><label class="form-label">E-mail *</label><input class="form-control" asp-for="Form.Email" /><span asp-validation-for="Form.Email" class="text-danger"></span></div>
+        <div class="col-md-6"><label class="form-label">Телефон</label><input class="form-control" asp-for="Form.Phone" /><span asp-validation-for="Form.Phone" class="text-danger"></span></div>
+        <div class="col-md-6"><label class="form-label">@(e == null ? "Пароль *" : "Новый пароль (если нужно сменить)")</label><input class="form-control" asp-for="Form.NewPassword" type="password" autocomplete="new-password" /><span asp-validation-for="Form.NewPassword" class="text-danger"></span></div>
+        <div class="col-md-6"><label class="form-label">Роль *</label><select class="form-select" asp-for="Form.RoleCode">@foreach (var r in Model.Roles) {<option value="@r.Code">@r.Name</option>}</select></div>
+        <div class="col-md-6"><label class="form-label">Кинотеатр (для администратора кинотеатра, кассира, контролёра)</label><select class="form-select" asp-for="Form.CinemaId"><option value="">— вся сеть —</option>@foreach (var c in Model.Cinemas) {<option value="@c.Id">@c.Name</option>}</select><span asp-validation-for="Form.CinemaId" class="text-danger"></span></div>
+        <div class="col-12"><div class="form-check"><input class="form-check-input" asp-for="Form.IsBlocked" /><label class="form-check-label" asp-for="Form.IsBlocked">Заблокировать (пользователь сразу потеряет доступ)</label></div></div>
+    </div>
+    <div class="d-flex gap-2 mt-3"><button class="btn btn-primary">Сохранить</button><a class="btn btn-outline-secondary" href="/Manage/Users">Отмена</a></div>
+</form>
+</div></div></div>
+<div class="col-lg-5"><div class="card"><div class="card-header">Права ролей</div><div class="card-body small">
+    <ul class="mb-0">
+        <li><b>Администратор сети</b> — всё: кинотеатры, пользователи, журнал, резервные копии.</li>
+        <li><b>Руководитель сети</b> — сводная аналитика и отчёты по всем кинотеатрам.</li>
+        <li><b>Администратор кинотеатра</b> — залы, расписание, персонал, склад, касса и отчёты своего кинотеатра.</li>
+        <li><b>Кассир</b> — продажа, бронь и возврат билетов, кинобар, кассовая смена.</li>
+        <li><b>Контролёр</b> — проверка QR-кодов на входе, заявки о неисправностях.</li>
+        <li><b>Менеджер по прокату</b> — фильмы, сеансы, акции по всей сети.</li>
+        <li><b>Посетитель</b> — афиша, покупка и бронь, личный кабинет, бонусы.</li>
+    </ul>
+</div></div>
+@if (Model.Actions.Count > 0) {
+    <div class="card mt-3"><div class="card-header">Последние действия</div><ul class="list-group list-group-flush small">@foreach (var a in Model.Actions) {<li class="list-group-item">@a.CreatedAt.ToString("dd.MM HH:mm") · <b>@a.Action</b> · @a.Details</li>}</ul></div>
+}
+</div>
+</div>

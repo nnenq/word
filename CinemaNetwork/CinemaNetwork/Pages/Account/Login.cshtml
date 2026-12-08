@@ -1,0 +1,28 @@
+@page
+@model CinemaNetwork.Pages.Account.LoginModel
+@{ ViewData["Title"] = "Вход"; }
+<div class="row justify-content-center"><div class="col-md-7 col-lg-5">
+    <div class="card"><div class="card-body p-4">
+        <h1 class="page-title h3">Вход</h1>
+        <p class="page-sub">Войдите, чтобы покупать и бронировать билеты, копить бонусы и видеть историю покупок.</p>
+        <form method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div class="mb-3"><label class="form-label" asp-for="Login">Логин или e-mail</label><input class="form-control" asp-for="Login" autocomplete="username" autofocus /><span asp-validation-for="Login" class="text-danger"></span></div>
+            <div class="mb-3"><label class="form-label" asp-for="Password">Пароль</label><input class="form-control" asp-for="Password" autocomplete="current-password" /><span asp-validation-for="Password" class="text-danger"></span></div>
+            <button class="btn btn-primary w-100">Войти</button>
+        </form>
+        <div class="text-center mt-3">Нет аккаунта? <a href="/Account/Register">Зарегистрируйтесь</a></div>
+    </div></div>
+    <details class="card mt-3"><summary class="card-header">Демо-учётные записи</summary><div class="card-body small">
+        <table class="table table-sm mb-0">
+            <tr><td>Администратор сети</td><td><code>admin</code> / <code>Admin123</code></td></tr>
+            <tr><td>Руководитель сети</td><td><code>director</code> / <code>Director123</code></td></tr>
+            <tr><td>Администратор «Звезды»</td><td><code>zvezda</code> / <code>Admin123</code></td></tr>
+            <tr><td>Кассир «Звезды»</td><td><code>kassa1</code> / <code>Cashier123</code></td></tr>
+            <tr><td>Контролёр «Звезды»</td><td><code>kontrol</code> / <code>Control123</code></td></tr>
+            <tr><td>Менеджер по прокату</td><td><code>prokat</code> / <code>Prokat123</code></td></tr>
+            <tr><td>Посетитель</td><td><code>viewer</code> / <code>Viewer123</code></td></tr>
+        </table>
+    </div></details>
+</div></div>

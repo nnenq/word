@@ -1,0 +1,24 @@
+@page "{id:int?}"
+@model CinemaNetwork.Pages.Manage.CinemaEditModel
+@{ var e = Model.Existing; ViewData["Title"] = e == null ? "Новый кинотеатр" : "Кинотеатр «" + e.Name + "»"; }
+<h1 class="page-title">@ViewData["Title"]</h1>
+<div class="card" style="max-width:860px"><div class="card-body">
+<form method="post" enctype="multipart/form-data" novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="row g-3">
+        <div class="col-md-6"><label class="form-label">Название *</label><input class="form-control" asp-for="Form.Name" /><span asp-validation-for="Form.Name" class="text-danger"></span></div>
+        <div class="col-md-6"><label class="form-label">Город *</label><input class="form-control" asp-for="Form.City" /><span asp-validation-for="Form.City" class="text-danger"></span></div>
+        <div class="col-12"><label class="form-label">Адрес *</label><input class="form-control" asp-for="Form.Address" /><span asp-validation-for="Form.Address" class="text-danger"></span></div>
+        <div class="col-md-6"><label class="form-label">Телефон *</label><input class="form-control" asp-for="Form.Phone" /><span asp-validation-for="Form.Phone" class="text-danger"></span></div>
+        <div class="col-md-6"><label class="form-label">E-mail *</label><input class="form-control" asp-for="Form.Email" /><span asp-validation-for="Form.Email" class="text-danger"></span></div>
+        <div class="col-md-3"><label class="form-label">Открывается</label><input class="form-control" asp-for="Form.OpensAt" type="time" /></div>
+        <div class="col-md-3"><label class="form-label">Закрывается</label><input class="form-control" asp-for="Form.ClosesAt" type="time" /><span asp-validation-for="Form.ClosesAt" class="text-danger"></span></div>
+        <div class="col-md-6"><label class="form-label">Фотография (JPG, PNG, до 5 МБ)</label><input class="form-control" type="file" name="Photo" accept="image/*" /><span asp-validation-for="Photo" class="text-danger"></span></div>
+        <div class="col-12"><label class="form-label">Описание</label><textarea class="form-control" asp-for="Form.Description" rows="3"></textarea></div>
+        <div class="col-12"><div class="form-check"><input class="form-check-input" asp-for="Form.IsActive" /><label class="form-check-label" asp-for="Form.IsActive">Работает (показывается посетителям)</label></div></div>
+    </div>
+    @if (e?.Photo != null) { <img src="@e.Photo" class="rounded mt-3" style="max-height:120px" alt="Фото" /> }
+    <div class="d-flex gap-2 mt-3"><button class="btn btn-primary">Сохранить</button><a class="btn btn-outline-secondary" href="/Manage/Cinemas">Отмена</a></div>
+</form>
+@if (e != null) { <form method="post" asp-page-handler="Delete" asp-route-id="@e.Id" class="mt-3" data-confirm="Удалить кинотеатр?"><button class="btn btn-outline-danger btn-sm">Удалить кинотеатр</button></form> }
+</div></div>

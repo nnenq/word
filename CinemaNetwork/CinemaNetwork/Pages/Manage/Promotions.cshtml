@@ -1,0 +1,65 @@
+@page
+@model CinemaNetwork.Pages.Manage.PromotionsModel
+@{ ViewData["Title"] = "Акции и промокоды"; string[] days = { "", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс" }; var p = Model.Promo; }
+<h1 class="page-title">Акции, промокоды и рассылка</h1>
+<p class="page-sub">Скидки применяются автоматически при расчёте цены. Акция и промокод не суммируются (берётся бо́льшая), персональная скидка уровня лояльности добавляется; общая скидка — не больше @PricingService.MaxTotalDiscountPercent %.</p>
+<div asp-validation-summary="All" class="alert alert-danger"></div>
+<div class="card mb-4"><div class="table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th>Акция</th><th>Скидка</th><th>Условия</th><th>Период</th><th>Использована</th><th>Статус</th><th></th></tr></thead>
+    <tbody>@foreach (var a in Model.Items) {
+        var active = a.IsActive && a.StartDate <= DateTime.Today && a.EndDate >= DateTime.Today;
+        <tr><td class="fw-semibold">@a.Name<div class="small text-muted">@a.Description</div></td><td class="fw-bold">−@a.DiscountPercent %</td>
+            <td class="small">@(a.Movie != null ? "фильм «" + a.Movie.Title + "»; " : "")@(a.Cinema != null ? a.Cinema.Name + "; " : "")@(a.WeekDays != "" ? string.Join(",", a.WeekDays.Split(',').Select(d => days[int.Parse(d)])) + "; " : "")@(a.TimeFrom != null ? $"с {a.TimeFrom:hh\\:mm} до {a.TimeTo:hh\\:mm}; " : "")@(a.MinTickets > 1 ? $"от {a.MinTickets} билетов" : "")</td>
+            <td class="small text-nowrap">@a.StartDate.ToString("dd.MM.yy") – @a.EndDate.ToString("dd.MM.yy")</td><td>@Model.UsesByPromotion.GetValueOrDefault(a.Id) заказов</td>
+            <td>@if (active) {<span class="st st-paid">действует</span>} else if (!a.IsActive) {<span class="st st-cancel">выключена</span>} else {<span class="st st-open">@(a.StartDate > DateTime.Today ? "скоро" : "завершена")</span>}</td>
+            <td><a class="btn btn-sm btn-outline-primary" href="?edit=@a.Id#promoForm">Изменить</a></td></tr>
+    }</tbody>
+</table></div></div>
+<div class="row g-4">
+    <div class="col-lg-7"><div class="card" id="promoForm"><div class="card-header">@(p.Id == null ? "Новая акция" : "Изменение акции")</div><div class="card-body">
+        <form method="post" asp-page-handler="Promo">
+            <input type="hidden" asp-for="Promo.Id" />
+            <div class="row g-2">
+                <div class="col-md-8"><label class="form-label">Название *</label><input class="form-control" asp-for="Promo.Name" /></div>
+                <div class="col-md-4"><label class="form-label">Скидка, % *</label><input class="form-control" asp-for="Promo.DiscountPercent" type="number" min="1" max="90" /></div>
+                <div class="col-12"><label class="form-label">Описание</label><input class="form-control" asp-for="Promo.Description" /></div>
+                <div class="col-md-6"><label class="form-label">Фильм</label><select class="form-select" asp-for="Promo.MovieId"><option value="">Любой фильм</option>@foreach (var m in Model.Movies) {<option value="@m.Id">@m.Title</option>}</select></div>
+                <div class="col-md-6"><label class="form-label">Кинотеатр</label><select class="form-select" asp-for="Promo.CinemaId" disabled="@(User.ScopeCinemaId() != null)">@if (User.ScopeCinemaId() == null) {<option value="">Вся сеть</option>}@foreach (var c in Model.Cinemas) {<option value="@c.Id">@c.Name</option>}</select></div>
+                <div class="col-12"><label class="form-label d-block">Дни недели (пусто — любой)</label>@for (int d = 1; d <= 7; d++) {<label class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="Promo.WeekDays" value="@d" checked="@p.WeekDays.Contains(d)" /> @days[d]</label>}</div>
+                <div class="col-md-3"><label class="form-label">Сеансы с</label><input class="form-control" asp-for="Promo.TimeFrom" type="time" /></div>
+                <div class="col-md-3"><label class="form-label">до</label><input class="form-control" asp-for="Promo.TimeTo" type="time" /></div>
+                <div class="col-md-6"><label class="form-label">Минимум билетов в заказе</label><input class="form-control" asp-for="Promo.MinTickets" type="number" min="1" /></div>
+                <div class="col-md-6"><label class="form-label">Начало</label><input class="form-control" asp-for="Promo.StartDate" type="date" /></div>
+                <div class="col-md-6"><label class="form-label">Окончание</label><input class="form-control" asp-for="Promo.EndDate" type="date" /></div>
+                <div class="col-12"><label class="form-check form-check-inline"><input class="form-check-input" asp-for="Promo.IsActive" /> Акция включена</label>
+                    <label class="form-check form-check-inline"><input class="form-check-input" asp-for="Promo.Notify" /> Разослать уведомление посетителям</label></div>
+            </div>
+            <button class="btn btn-primary mt-3">Сохранить акцию</button> @if (p.Id != null) {<a class="btn btn-outline-secondary mt-3" href="/Manage/Promotions">Новая акция</a>}
+        </form>
+    </div></div></div>
+    <div class="col-lg-5">
+        <div class="card mb-4"><div class="card-header">Промокоды</div>
+            <table class="table table-sm mb-0"><thead><tr><th>Код</th><th>Скидка</th><th>Использован</th><th>До</th><th></th></tr></thead><tbody>
+            @foreach (var c in Model.Codes) {
+                <tr class="@(c.IsActive && c.ValidTo >= DateTime.Today ? "" : "text-muted")"><td class="fw-bold">@c.Code<div class="small fw-normal text-muted">@c.Description</div></td><td>−@c.DiscountPercent %</td><td>@c.UsedCount@(c.MaxUses > 0 ? " / " + c.MaxUses : "")</td><td>@c.ValidTo.ToString("dd.MM.yy")</td>
+                    <td><form method="post" asp-page-handler="ToggleCode" asp-route-id="@c.Id"><button class="btn btn-sm btn-link p-0">@(c.IsActive ? "выключить" : "включить")</button></form></td></tr>
+            }</tbody></table>
+            <div class="card-body border-top"><form method="post" asp-page-handler="Code" class="row g-2">
+                <div class="col-6"><input class="form-control text-uppercase" asp-for="Code.Code" placeholder="КОД" /></div>
+                <div class="col-6"><input class="form-control" asp-for="Code.DiscountPercent" type="number" min="1" max="90" title="Скидка, %" /></div>
+                <div class="col-6"><input class="form-control" asp-for="Code.ValidFrom" type="date" /></div>
+                <div class="col-6"><input class="form-control" asp-for="Code.ValidTo" type="date" /></div>
+                <div class="col-6"><input class="form-control" asp-for="Code.MaxUses" type="number" min="0" title="Максимум использований (0 — без ограничения)" /></div>
+                <div class="col-6"><input class="form-control" asp-for="Code.Description" placeholder="Описание" /></div>
+                <div class="col-12"><button class="btn btn-outline-primary w-100">Создать промокод</button></div>
+            </form></div>
+        </div>
+        <div class="card"><div class="card-header">Рассылка уведомлений посетителям</div><div class="card-body">
+            <form method="post" asp-page-handler="Broadcast">
+                <input class="form-control mb-2" name="BroadcastTitle" placeholder="Заголовок, например «Премьера недели»" maxlength="120" />
+                <textarea class="form-control mb-2" name="BroadcastText" rows="3" placeholder="Текст уведомления" maxlength="600"></textarea>
+                <button class="btn btn-outline-primary" data-confirm="Отправить уведомление всем посетителям, которые согласились их получать?">Отправить</button>
+            </form>
+        </div></div>
+    </div>
+</div>

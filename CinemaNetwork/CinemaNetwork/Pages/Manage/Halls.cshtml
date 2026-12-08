@@ -1,0 +1,16 @@
+@page
+@model CinemaNetwork.Pages.Manage.HallsModel
+@{ ViewData["Title"] = "Залы и места"; }
+<div class="d-flex justify-content-between align-items-center"><h1 class="page-title">Залы и посадочные места</h1><a class="btn btn-primary" href="/Manage/HallEdit"><i class="bi bi-plus-lg"></i> Добавить зал</a></div>
+<p class="page-sub">Схема мест, категории кресел (стандарт, комфорт, VIP), неисправные места, техническое оснащение.</p>
+<div class="card table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th>Кинотеатр</th><th>Зал</th><th>Размер</th><th>Места по категориям</th><th>Форматы</th><th>Оснащение</th><th>Статус</th><th></th></tr></thead>
+    <tbody>@foreach (var h in Model.Items) {
+        var broken = h.Seats.Count(s => s.IsBroken);
+        <tr><td>@h.Cinema.Name</td><td class="fw-semibold">@h.Name</td><td>@h.Rows × @h.SeatsPerRow</td>
+            <td class="small">@string.Join(", ", h.Seats.GroupBy(s => s.Category.Name).Select(g => $"{g.Key}: {g.Count()}"))@if (broken > 0) {<span class="low"> · неисправно: @broken</span>}</td>
+            <td>@foreach (var f in h.Formats.Split(',')) {<span class="fmt @f me-1">@f</span>}</td><td class="small" style="max-width:260px">@h.Equipment</td>
+            <td>@if (h.IsActive) {<span class="st st-paid">работает</span>} else {<span class="st st-cancel">выключен</span>}@if (Model.OpenRequests.GetValueOrDefault(h.Id) > 0) {<div><a class="small low" href="/Manage/Maintenance">заявок: @Model.OpenRequests[h.Id]</a></div>}</td>
+            <td><a class="btn btn-sm btn-outline-primary" href="/Manage/HallEdit/@h.Id">Схема и настройки</a></td></tr>
+    }</tbody>
+</table></div>

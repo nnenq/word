@@ -1,0 +1,42 @@
+@page "{id:int}"
+@model CinemaNetwork.Pages.Cabinet.OrderModel
+@{ var o = Model.Order; var s = o.Session; ViewData["Title"] = "Заказ " + o.Number; }
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div><h1 class="page-title">Электронные билеты</h1><div class="text-muted">Заказ @o.Number · <span class="st @Fmt.Badge(o.Status)">@Fmt.Status(o.Status)</span></div></div>
+    <div class="d-flex gap-2 no-print"><button class="btn btn-outline-primary" onclick="window.print()"><i class="bi bi-printer"></i> Распечатать</button><a class="btn btn-outline-secondary" href="@(User.IsStaff() ? "/Cashier/Orders" : "/Cabinet")">Назад</a></div>
+</div>
+<div class="card mb-3"><div class="card-body">
+    <div class="fw-bold fs-4">@s.Movie.Title <span class="badge text-bg-dark">@s.Movie.AgeRating</span></div>
+    <div class="fs-5">@s.StartTime.ToString("dddd, d MMMM yyyy, HH:mm", Fmt.Ru) · <span class="fmt @s.Format">@s.Format</span></div>
+    <div class="text-muted">Кинотеатр «@s.Hall.Cinema.Name», @s.Hall.Cinema.City, @s.Hall.Cinema.Address · @s.Hall.Name</div>
+    @if (s.IsCancelled) { <div class="alert alert-danger mt-2 mb-0">Сеанс отменён: @s.CancelReason. Деньги возвращены.</div> }
+</div></div>
+@if (o.Status == OrderStatus.Booked) { <div class="alert alert-warning">Это бронь — QR-коды появятся после оплаты. <a href="/Cabinet">Оплатить</a></div> }
+<div class="row g-3">
+    @foreach (var t in o.Tickets.OrderBy(t => t.Row).ThenBy(t => t.Seat))
+    {
+        <div class="col-lg-6"><div class="eticket">
+            @if (t.Status == TicketStatus.Paid) { <img class="qr" src="/qr?d=@Uri.EscapeDataString(TicketCheckService.Payload(t))" alt="QR-код билета @t.Code" /> }
+            else { <div class="qr d-grid text-center" style="width:140px;height:140px;place-items:center"><span class="st @(t.Status == TicketStatus.Returned ? "st-return" : t.Status == TicketStatus.Booked ? "st-booked" : "st-cancel")">@Fmt.Status(t.Status)</span></div> }
+            <div>
+                <div class="fs-4 fw-bold">Ряд @t.Row, место @t.Seat</div>
+                <div>@t.CategoryName · @Fmt.Money(t.Price)</div>
+                <div class="code mt-1">№ @t.Code</div>
+                @if (t.CheckedInAt != null) { <div class="small text-success"><i class="bi bi-check2-circle"></i> Проход в зал: @t.CheckedInAt?.ToString("dd.MM HH:mm")</div> }
+                <div class="small text-muted">Покажите QR-код контролёру на входе в зал</div>
+            </div>
+        </div></div>
+    }
+</div>
+<div class="card mt-3" style="max-width:520px"><div class="card-header">Чек</div><div class="card-body">
+    <div class="d-flex justify-content-between"><span>Покупатель</span><span>@o.CustomerName</span></div>
+    <div class="d-flex justify-content-between"><span>Дата покупки</span><span>@((o.PaidAt ?? o.CreatedAt).ToString("dd.MM.yyyy HH:mm"))</span></div>
+    <div class="d-flex justify-content-between"><span>Канал продажи</span><span>@o.Channel@(o.Cashier != null ? ", кассир " + o.Cashier.FullName : "")</span></div>
+    <div class="d-flex justify-content-between"><span>Стоимость мест</span><span>@Fmt.Money(o.SubTotal)</span></div>
+    @if (o.DiscountAmount > 0) { <div class="d-flex justify-content-between text-success"><span>Скидка@(o.Promotion != null ? " (акция «" + o.Promotion.Name + "»)" : o.PromoCode != null ? " (промокод " + o.PromoCode.Code + ")" : "")</span><span>−@Fmt.Money(o.DiscountAmount)</span></div> }
+    @if (o.BonusUsed > 0) { <div class="d-flex justify-content-between text-success"><span>Оплачено бонусами</span><span>−@Fmt.Money(o.BonusUsed)</span></div> }
+    <div class="d-flex justify-content-between fw-bold fs-5 border-top pt-1"><span>Итого</span><span>@Fmt.Money(o.Total)</span></div>
+    <div class="d-flex justify-content-between"><span>Оплата</span><span>@Fmt.Payment(o.Payment)</span></div>
+    @if (o.BonusEarned > 0) { <div class="d-flex justify-content-between"><span>Начислено бонусов</span><span>+@o.BonusEarned</span></div> }
+    @if (o.RefundedAmount > 0) { <div class="d-flex justify-content-between text-danger"><span>Возвращено</span><span>@Fmt.Money(o.RefundedAmount)</span></div> }
+</div></div>

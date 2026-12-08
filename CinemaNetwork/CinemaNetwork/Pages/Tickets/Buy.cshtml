@@ -1,0 +1,48 @@
+@page "{id:int}"
+@model CinemaNetwork.Pages.Tickets.BuyModel
+@{ var s = Model.Session; ViewData["Title"] = "Билеты на «" + s.Movie.Title + "»"; var q = Model.Quote; }
+<div class="d-flex flex-wrap gap-3 align-items-center mb-3">
+    <a href="/Movies/Details/@s.MovieId" style="width:64px"><div class="poster-big" style="border-radius:.5rem"><partial name="_Poster" model="s.Movie" /></div></a>
+    <div>
+        <h1 class="page-title h3 mb-0">@s.Movie.Title <span class="badge text-bg-dark fs-6">@s.Movie.AgeRating</span></h1>
+        <div class="text-muted">@Fmt.Day(s.StartTime), @s.StartTime.ToString("d MMMM, HH:mm", Fmt.Ru) · @s.Hall.Cinema.Name, @s.Hall.Name · <span class="fmt @s.Format">@s.Format</span> · @Fmt.Duration(s.Movie.DurationMin)</div>
+        @if (s.EventTitle != null) { <div class="text-primary fw-semibold"><i class="bi bi-stars"></i> @s.EventTitle</div> }
+    </div>
+</div>
+@if (Model.Closed != null) { <div class="alert alert-warning"><i class="bi bi-lock"></i> @Model.Closed</div> }
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+<form method="post">
+<div class="row g-4">
+    <div class="col-lg-8"><div class="card"><div class="card-body">
+        <partial name="_SeatMap" model="(Model.Seats, nameof(Model.SeatKeys), OrderService.MaxSeatsOnline)" />
+        <input type="hidden" asp-for="SeatKeys" id="SeatKeys" />
+        <div class="small text-muted mt-3"><i class="bi bi-info-circle"></i> Цена: @PricingService.Explain(s.BasePrice, s.StartTime, Model.Fill); категория места: Комфорт +30 %, VIP +70 %. Заполненность зала @Model.Fill.ToString("P0").</div>
+    </div></div></div>
+    <div class="col-lg-4"><div class="card summary-sticky"><div class="card-body">
+        <h2 class="h5 fw-bold">Ваш заказ · <span id="selCount">0</span> мест</h2>
+        <div id="selList" class="mb-2"></div>
+        <div class="d-flex justify-content-between fs-5 border-top pt-2"><span>По цене мест</span><b id="selSum">0 руб.</b></div>
+        @if (Model.Promotion != null) { <div class="small text-success mt-1"><i class="bi bi-percent"></i> Действует акция «@Model.Promotion.Name» −@Model.Promotion.DiscountPercent %</div> }
+        <div class="mt-3"><label class="form-label">Промокод</label><input class="form-control text-uppercase" asp-for="PromoCode" placeholder="Например, KINO2026" /><span asp-validation-for="PromoCode" class="text-danger"></span></div>
+        <div class="mt-2"><label class="form-label">Оплатить бонусами (на счёте @Model.Customer.BonusPoints)</label><input class="form-control" asp-for="BonusToUse" type="number" min="0" max="@Model.Customer.BonusPoints" /><span asp-validation-for="BonusToUse" class="text-danger"></span><div class="form-text">До @Loyalty.MaxBonusPayPercent % стоимости заказа</div></div>
+        <button class="btn btn-outline-primary w-100 mt-2" asp-page-handler="Quote" data-need-seats><i class="bi bi-calculator"></i> Рассчитать со скидками</button>
+        @if (q != null)
+        {
+            <div class="border rounded-3 p-2 mt-3 small">
+                <div class="d-flex justify-content-between"><span>Стоимость мест</span><span>@Fmt.Money(q.SubTotal)</span></div>
+                @if (q.DiscountAmount > 0) { <div class="d-flex justify-content-between text-success"><span>Скидка @q.DiscountPercent % (@q.DiscountSource)</span><span>−@Fmt.Money(q.DiscountAmount)</span></div> }
+                @if (q.BonusUsed > 0) { <div class="d-flex justify-content-between text-success"><span>Бонусами</span><span>−@Fmt.Money(q.BonusUsed)</span></div> }
+                <div class="d-flex justify-content-between fw-bold fs-5 border-top mt-1 pt-1"><span>К оплате</span><span>@Fmt.Money(q.Total)</span></div>
+                <div class="text-muted">Будет начислено бонусов: @q.BonusEarned</div>
+            </div>
+        }
+        @if (Model.Closed == null)
+        {
+            <button class="btn btn-primary btn-lg w-100 mt-3" asp-page-handler="Pay" data-need-seats data-confirm="Оплатить заказ онлайн? (демонстрационная оплата: деньги не списываются)"><i class="bi bi-credit-card"></i> Оплатить онлайн</button>
+            @if (Model.CanBook) { <button class="btn btn-outline-secondary w-100 mt-2" asp-page-handler="Book" data-need-seats><i class="bi bi-clock-history"></i> Забронировать на @OrderService.HoldMinutes минут</button>
+                                  <div class="form-text">Бронь нужно оплатить в течение @OrderService.HoldMinutes минут (онлайн или в кассе), иначе места освободятся.</div> }
+            else { <div class="form-text">Бронирование закрыто за @OrderService.BookingCloseMinutes минут до начала — только покупка.</div> }
+        }
+    </div></div></div>
+</div>
+</form>

@@ -1,0 +1,40 @@
+@page "{id:int}"
+@model CinemaNetwork.Pages.Cashier.SellModel
+@{ var s = Model.Session; ViewData["Title"] = "Продажа: " + s.Movie.Title; }
+<h1 class="page-title h3">Продажа билетов</h1>
+<p class="page-sub">@s.Movie.Title (@s.Movie.AgeRating) · @Fmt.Day(s.StartTime) @s.StartTime.ToString("HH:mm") · @s.Hall.Cinema.Name, @s.Hall.Name · <span class="fmt @s.Format">@s.Format</span></p>
+<partial name="_ShiftBar" model="Model" />
+@if (Model.Closed != null) { <div class="alert alert-warning">@Model.Closed</div> }
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+<form method="post">
+<div class="row g-4">
+    <div class="col-lg-8"><div class="card"><div class="card-body">
+        <partial name="_SeatMap" model="(Model.Seats, nameof(Model.SeatKeys), 40)" />
+        <input type="hidden" asp-for="SeatKeys" id="SeatKeys" />
+        <div class="small text-muted mt-2">Цена: @PricingService.Explain(s.BasePrice, s.StartTime, Model.Fill)</div>
+    </div></div></div>
+    <div class="col-lg-4"><div class="card summary-sticky"><div class="card-body">
+        <h2 class="h5 fw-bold">Выбрано мест: <span id="selCount">0</span></h2>
+        <div id="selList" class="mb-2"></div>
+        <div class="d-flex justify-content-between fs-5 border-top pt-2"><span>По цене мест</span><b id="selSum">0 руб.</b></div>
+        <div class="form-text mb-2">Скидки акций, промокода и уровня посетителя применятся при оформлении — итог будет в чеке.</div>
+        <div class="mb-2"><label class="form-label">Имя покупателя</label><input class="form-control" asp-for="CustomerName" placeholder="Покупатель в кассе" /></div>
+        <div class="mb-2"><label class="form-label">Телефон (для брони)</label><input class="form-control" asp-for="CustomerPhone" /></div>
+        <div class="mb-2"><label class="form-label">Карта лояльности</label><input class="form-control" asp-for="CustomerAccount" placeholder="Логин, e-mail или телефон посетителя" /><div class="form-text">Бонусы начислятся на счёт посетителя</div></div>
+        <div class="row g-2 mb-2">
+            <div class="col-6"><label class="form-label">Промокод</label><input class="form-control text-uppercase" asp-for="PromoCode" /></div>
+            <div class="col-6"><label class="form-label">Бонусами</label><input class="form-control" asp-for="BonusToUse" type="number" min="0" /></div>
+        </div>
+        <div class="mb-3"><label class="form-label">Оплата</label>
+            <div class="btn-group w-100">
+                <input type="radio" class="btn-check" name="Payment" id="pc" value="Cash" checked="@(Model.Payment == PaymentMethod.Cash)" /><label class="btn btn-outline-primary" for="pc"><i class="bi bi-cash"></i> Наличные</label>
+                <input type="radio" class="btn-check" name="Payment" id="pk" value="Card" checked="@(Model.Payment == PaymentMethod.Card)" /><label class="btn btn-outline-primary" for="pk"><i class="bi bi-credit-card"></i> Карта</label>
+            </div></div>
+        @if (Model.Closed == null)
+        {
+            <button class="btn btn-primary btn-lg w-100" name="book" value="false" data-need-seats><i class="bi bi-check2-circle"></i> Продать</button>
+            @if (OrderService.CanBook(s)) { <button class="btn btn-outline-secondary w-100 mt-2" name="book" value="true" data-need-seats>Забронировать на @OrderService.HoldMinutes мин</button> }
+        }
+    </div></div></div>
+</div>
+</form>

@@ -1,0 +1,30 @@
+@page
+@model CinemaNetwork.Pages.Manage.MoviesModel
+@{ ViewData["Title"] = "Фильмы"; }
+<div class="d-flex justify-content-between align-items-center"><h1 class="page-title">Каталог фильмов</h1><a class="btn btn-primary" href="/Manage/MovieEdit"><i class="bi bi-plus-lg"></i> Добавить фильм</a></div>
+<form class="d-flex flex-wrap gap-2 my-3">
+    <input class="form-control" style="max-width:320px" name="Q" value="@Model.Q" placeholder="Название, режиссёр, актёр, жанр" />
+    <select class="form-select" name="Status" style="max-width:200px"><option value="">Все статусы</option>@foreach (var s in Enum.GetValues<MovieStatus>()) {<option value="@s" selected="@(Model.Status == s.ToString())">@Fmt.Status(s)</option>}</select>
+    <button class="btn btn-outline-primary">Найти</button>
+</form>
+<div class="row g-4">
+<div class="col-xl-9"><div class="card table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th></th><th>Фильм</th><th>Жанр</th><th>Длит.</th><th>Возраст</th><th>Форматы</th><th>Прокат</th><th>Статус</th><th>Сеансов впереди</th><th></th></tr></thead>
+    <tbody>@foreach (var m in Model.Items) {
+        <tr><td style="width:46px"><div class="poster-big" style="width:40px;border-radius:.3rem"><partial name="_Poster" model="m" /></div></td>
+            <td class="fw-semibold">@m.Title<div class="small text-muted">@m.Director, @m.Year@(m.Rating > 0 ? " · ★ " + m.Rating.ToString("0.0") : "")</div></td>
+            <td>@m.Genre.Name</td><td>@m.DurationMin мин</td><td>@m.AgeRating</td><td>@m.Formats</td>
+            <td class="small text-nowrap">@m.RentalStart.ToString("dd.MM.yy") – @m.RentalEnd.ToString("dd.MM.yy")</td>
+            <td><span class="st @(m.Status == MovieStatus.InRental ? "st-paid" : m.Status == MovieStatus.Expected ? "st-open" : "st-cancel")">@Fmt.Status(m.Status)</span></td>
+            <td>@Model.SessionCounts.GetValueOrDefault(m.Id)</td>
+            <td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="/Manage/MovieEdit/@m.Id">Изменить</a> <a class="btn btn-sm btn-outline-secondary" href="/Manage/SessionEdit?movie=@m.Id" title="Добавить сеансы"><i class="bi bi-calendar-plus"></i></a></td></tr>
+    }</tbody>
+</table></div></div>
+<div class="col-xl-3"><div class="card"><div class="card-header">Жанры</div><div class="card-body">
+    <ul class="list-unstyled">@foreach (var g in Model.Genres) {
+        <li class="d-flex justify-content-between align-items-center mb-1"><span>@g.Name <small class="text-muted">(@g.Movies.Count)</small></span>
+            @if (g.Movies.Count == 0) {<form method="post" asp-page-handler="DeleteGenre" asp-route-id="@g.Id" data-confirm="Удалить жанр?"><button class="btn btn-sm btn-link text-danger p-0">удалить</button></form>}</li>
+    }</ul>
+    <form method="post" asp-page-handler="Genre" class="d-flex gap-2"><input class="form-control form-control-sm" name="NewGenre" placeholder="Новый жанр" /><button class="btn btn-sm btn-primary">Добавить</button></form>
+</div></div></div>
+</div>

@@ -1,0 +1,13 @@
+@page
+@model CinemaNetwork.Pages.Manage.CinemasModel
+@{ ViewData["Title"] = "Кинотеатры сети"; }
+<div class="d-flex justify-content-between align-items-center"><h1 class="page-title">Кинотеатры сети</h1><a class="btn btn-primary" href="/Manage/CinemaEdit"><i class="bi bi-plus-lg"></i> Добавить кинотеатр</a></div>
+<form class="d-flex gap-2 my-3" style="max-width:420px"><input class="form-control" name="Q" value="@Model.Q" placeholder="Название, город, адрес" /><button class="btn btn-outline-primary">Найти</button></form>
+<div class="card table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th>Название</th><th>Город, адрес</th><th>Контакты</th><th>Режим работы</th><th>Залы</th><th>Статус</th><th></th></tr></thead>
+    <tbody>@foreach (var c in Model.Items) {
+        <tr><td class="fw-semibold">@c.Name</td><td>@c.City<div class="small text-muted">@c.Address</div></td><td class="small">@c.Phone<br />@c.Email</td><td>@c.Hours</td><td>@c.Halls.Count</td>
+            <td>@if (c.IsActive) {<span class="st st-paid">работает</span>} else {<span class="st st-cancel">закрыт</span>}</td>
+            <td><a class="btn btn-sm btn-outline-primary" href="/Manage/CinemaEdit/@c.Id">Изменить</a></td></tr>
+    }</tbody>
+</table></div>

@@ -1,0 +1,9 @@
+@page
+@model CinemaNetwork.Pages.ErrorModel
+@{ ViewData["Title"] = "Ошибка"; }
+<div class="empty">
+    <i class="bi @(Model.Code == 404 ? "bi-signpost-split" : "bi-exclamation-octagon") text-danger"></i>
+    <h1 class="h3">@(Model.Code == 404 ? "Страница не найдена" : Model.Code == 403 ? "Доступ запрещён" : "Что-то пошло не так")</h1>
+    <p>@(Model.Code == 404 ? "Возможно, ссылка устарела или запись была удалена." : "Попробуйте повторить действие позже. Ошибка записана в журнал.")</p>
+    <a class="btn btn-primary" href="/">На главную</a>
+</div>

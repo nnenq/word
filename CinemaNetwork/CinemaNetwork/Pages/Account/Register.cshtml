@@ -1,0 +1,24 @@
+@page
+@model CinemaNetwork.Pages.Account.RegisterModel
+@{ ViewData["Title"] = "Регистрация"; }
+<div class="row justify-content-center"><div class="col-lg-8 col-xl-6">
+    <div class="card"><div class="card-body p-4">
+        <h1 class="page-title h3">Регистрация посетителя</h1>
+        <p class="page-sub">После регистрации — @RegisterModel.WelcomeBonus приветственных бонусов на первую покупку.</p>
+        <form method="post" novalidate>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <div class="mb-3"><label class="form-label">ФИО *</label><input class="form-control" asp-for="Form.FullName" placeholder="Иванов Иван Иванович" /><span asp-validation-for="Form.FullName" class="text-danger"></span></div>
+            <div class="row g-3 mb-3">
+                <div class="col-sm-6"><label class="form-label">Логин *</label><input class="form-control" asp-for="Form.Login" autocomplete="username" /><span asp-validation-for="Form.Login" class="text-danger"></span></div>
+                <div class="col-sm-6"><label class="form-label">E-mail *</label><input class="form-control" asp-for="Form.Email" type="email" /><span asp-validation-for="Form.Email" class="text-danger"></span></div>
+                <div class="col-sm-6"><label class="form-label">Телефон</label><input class="form-control" asp-for="Form.Phone" placeholder="+373 777 12345" /><span asp-validation-for="Form.Phone" class="text-danger"></span></div>
+                <div class="col-sm-6"><label class="form-label">Дата рождения</label><input class="form-control" asp-for="Form.BirthDate" type="date" /><span asp-validation-for="Form.BirthDate" class="text-danger"></span><div class="form-text">Для поздравлений и подбора фильмов по возрасту</div></div>
+                <div class="col-sm-6"><label class="form-label">Пароль *</label><input class="form-control" asp-for="Form.Password" autocomplete="new-password" /><span asp-validation-for="Form.Password" class="text-danger"></span><div class="form-text">Не меньше 6 символов, буквы и цифры</div></div>
+                <div class="col-sm-6"><label class="form-label">Повторите пароль *</label><input class="form-control" asp-for="Form.Confirm" autocomplete="new-password" /><span asp-validation-for="Form.Confirm" class="text-danger"></span></div>
+            </div>
+            <div class="form-check mb-3"><input class="form-check-input" asp-for="Form.WantsNotifications" /><label class="form-check-label" asp-for="Form.WantsNotifications">Получать уведомления о новых фильмах и акциях</label></div>
+            <button class="btn btn-primary w-100">Зарегистрироваться</button>
+        </form>
+        <div class="text-center mt-3">Уже есть аккаунт? <a href="/Account/Login">Войти</a></div>
+    </div></div>
+</div></div>

@@ -1,0 +1,51 @@
+@page "{id:int?}"
+@model CinemaNetwork.Pages.Manage.HallEditModel
+@using System.Text.Json
+@{ var e = Model.Existing; ViewData["Title"] = e == null ? "Новый зал" : "Зал «" + e.Name + "»"; }
+<h1 class="page-title">@ViewData["Title"]</h1>
+@if (e != null) { <p class="page-sub">Кинотеатр «@e.Cinema.Name» · @e.Seats.Count мест</p> }
+<form method="post" novalidate>
+<div class="row g-4">
+    <div class="col-lg-4"><div class="card"><div class="card-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+        <div class="mb-2"><label class="form-label">Кинотеатр</label><select class="form-select" asp-for="Form.CinemaId">@foreach (var c in Model.Cinemas) {<option value="@c.Id">@c.Name</option>}</select><span asp-validation-for="Form.CinemaId" class="text-danger"></span></div>
+        <div class="mb-2"><label class="form-label">Название *</label><input class="form-control" asp-for="Form.Name" /><span asp-validation-for="Form.Name" class="text-danger"></span></div>
+        <div class="row g-2 mb-2">
+            <div class="col-6"><label class="form-label">Рядов</label><input class="form-control" asp-for="Form.Rows" type="number" min="1" max="30" /><span asp-validation-for="Form.Rows" class="text-danger"></span></div>
+            <div class="col-6"><label class="form-label">Мест в ряду</label><input class="form-control" asp-for="Form.SeatsPerRow" type="number" min="1" max="40" /><span asp-validation-for="Form.SeatsPerRow" class="text-danger"></span></div>
+        </div>
+        @if (Model.HasFutureTickets) { <div class="form-text text-warning mb-2">На будущие сеансы есть билеты — размер зала менять нельзя, категории мест менять можно.</div> }
+        <div class="mb-2"><label class="form-label d-block">Форматы показа</label>
+            @foreach (var f in Movie.AllFormats) { <label class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="Form.Formats" value="@f" checked="@Model.Form.Formats.Contains(f)" /> @f</label> }
+            <span asp-validation-for="Form.Formats" class="text-danger d-block"></span></div>
+        <div class="mb-2"><label class="form-label">Техническое оснащение</label><textarea class="form-control" asp-for="Form.Equipment" rows="3" placeholder="Проектор, звук, экран, кресла"></textarea></div>
+        <div class="form-check mb-3"><input class="form-check-input" asp-for="Form.IsActive" /><label class="form-check-label" asp-for="Form.IsActive">Зал работает (выключите на время ремонта)</label></div>
+        <button class="btn btn-primary w-100">Сохранить</button>
+        <a class="btn btn-outline-secondary w-100 mt-2" href="/Manage/Halls">К списку залов</a>
+    </div></div></div>
+    <div class="col-lg-8">
+        @if (e == null) { <div class="empty"><i class="bi bi-grid-3x3"></i>Схема мест создастся после сохранения: последний ряд — VIP, предпоследний — «Комфорт», остальные — стандарт. Потом её можно изменить.</div> }
+        else
+        {
+            <div class="card"><div class="card-header">Схема мест — нажмите на кресло, чтобы изменить</div><div class="card-body">
+                <div class="d-flex flex-wrap gap-3 mb-3">
+                    <label class="form-check"><input class="form-check-input" type="radio" name="editMode" value="cat" checked /> категория одного места</label>
+                    <label class="form-check"><input class="form-check-input" type="radio" name="editMode" value="row" /> категория всего ряда</label>
+                    <label class="form-check"><input class="form-check-input" type="radio" name="editMode" value="broken" /> отметить неисправным</label>
+                </div>
+                <input type="hidden" name="SeatsJson" id="SeatsJson" />
+                <div class="hall-wrap"><div class="hall" data-seat-editor data-input="SeatsJson" data-cats="@JsonSerializer.Serialize(Model.Categories.Select(c => new { id = c.Id, name = c.Name + " (" + c.PricePercent + " %)", color = c.Color }))">
+                    <div class="screen"></div>
+                    @foreach (var row in e.Seats.GroupBy(s => s.Row).OrderBy(g => g.Key)) {
+                        <div class="seat-row"><span class="rn">@row.Key</span>
+                            @foreach (var s in row.OrderBy(x => x.Number)) { <button type="button" class="seat edit-seat" data-key="@s.Row-@s.Number" data-row="@s.Row" data-num="@s.Number" data-cat="@s.SeatCategoryId" data-broken="@(s.IsBroken ? "1" : "0")">@s.Number</button> }
+                        <span class="rn">@row.Key</span></div>
+                    }
+                    <div class="legend">@foreach (var c in Model.Categories) {<span><span class="seat" style="--c:@c.Color"></span>@c.Name — цена @c.PricePercent % от базовой</span>}<span><span class="seat broken" style="--c:#ef4444"></span>Неисправно (не продаётся)</span></div>
+                </div></div>
+                <div class="form-text">Изменения схемы сохраняются кнопкой «Сохранить». Неисправные места сразу перестают продаваться. Заявку на ремонт можно оформить в разделе <a href="/Manage/Maintenance">«Заявки на обслуживание»</a>.</div>
+            </div></div>
+        }
+    </div>
+</div>
+</form>

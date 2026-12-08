@@ -1,0 +1,190 @@
+/* Сеть кинотеатров: Bootstrap 5 + свои цвета. Светлая и тёмная тема (кнопка в шапке).
+   Все цвета — переменные, у каждой есть светлое и тёмное значение. */
+:root, [data-bs-theme="light"] {
+    --app-primary: #2563eb;
+    --app-primary-hover: #1d4ed8;
+    --app-primary-text: #1d4ed8;
+    --app-bg: #f3f5fa;
+    --app-surface: #ffffff;
+    --app-surface-2: #f8f9fc;
+    --app-border: #e2e6ef;
+    --app-muted: #667085;
+    --app-hover: #eef2fb;
+    --app-accent-soft: #e6edfd;
+    --app-hero: linear-gradient(120deg, #0f1b3d 0%, #1e3a8a 55%, #2563eb 100%);
+    --app-shadow: 0 1px 3px rgba(16, 24, 40, .06);
+    --bs-body-bg: var(--app-bg);
+    --screen: #cbd5e1;
+}
+[data-bs-theme="dark"] {
+    --app-primary: #3b82f6;
+    --app-primary-hover: #60a5fa;
+    --app-primary-text: #93c5fd;
+    --app-bg: #0f131c;
+    --app-surface: #171c28;
+    --app-surface-2: #1c2231;
+    --app-border: #293146;
+    --app-muted: #9aa4b8;
+    --app-hover: #212839;
+    --app-accent-soft: #1c2a4d;
+    --app-hero: linear-gradient(120deg, #0b1020 0%, #14245a 55%, #1d4ed8 100%);
+    --app-shadow: none;
+    --bs-body-bg: var(--app-bg);
+    --bs-body-color: #e4e8f1;
+    --bs-secondary-color: #9aa4b8;
+    --bs-border-color: #293146;
+    --screen: #3b4660;
+}
+:root {
+    --bs-primary: var(--app-primary);
+    --bs-link-color: var(--app-primary-text);
+    --bs-link-hover-color: var(--app-primary-hover);
+    --bs-border-radius: .7rem;
+}
+html { font-size: 16.5px; }
+body { background: var(--app-bg); min-height: 100vh; display: flex; flex-direction: column; }
+main { flex: 1; }
+a { text-decoration: none; }
+.text-muted, .form-text { color: var(--app-muted) !important; }
+
+/* ---------- кнопки и формы ---------- */
+.btn { padding: .5rem 1rem; font-weight: 500; }
+.btn-sm { padding: .32rem .7rem; }
+.btn-primary { --bs-btn-bg: var(--app-primary); --bs-btn-border-color: var(--app-primary); --bs-btn-hover-bg: var(--app-primary-hover);
+    --bs-btn-hover-border-color: var(--app-primary-hover); --bs-btn-active-bg: var(--app-primary-hover); --bs-btn-disabled-bg: var(--app-primary); --bs-btn-disabled-border-color: var(--app-primary); }
+.btn-outline-primary { --bs-btn-color: var(--app-primary-text); --bs-btn-border-color: var(--app-primary); --bs-btn-hover-bg: var(--app-primary); --bs-btn-hover-border-color: var(--app-primary); --bs-btn-active-bg: var(--app-primary); }
+.form-control, .form-select { padding: .55rem .8rem; }
+.form-label { font-weight: 500; margin-bottom: .3rem; }
+.validation-summary-valid { display: none; }
+.field-validation-error, .text-danger { font-size: .92em; }
+
+/* ---------- шапка ---------- */
+.app-nav { background: var(--app-surface); border-bottom: 1px solid var(--app-border); box-shadow: var(--app-shadow); }
+.app-nav .navbar-brand { font-weight: 800; letter-spacing: .2px; display: flex; align-items: center; gap: .45rem; }
+.app-nav .navbar-brand .logo { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #fff;
+    background: linear-gradient(135deg, #2563eb, #7c3aed); font-size: 1.1rem; }
+.app-nav .nav-link { font-weight: 500; border-radius: .55rem; padding: .45rem .7rem !important; white-space: nowrap; }
+.app-nav .nav-link:hover, .app-nav .nav-link.active { background: var(--app-hover); }
+.app-nav .search { min-width: 200px; }
+.bell { position: relative; }
+.bell .count { position: absolute; top: 0; right: 0; background: #ef4444; color: #fff; font-size: .7rem; border-radius: 9px; padding: 0 .35rem; }
+.theme-toggle .bi-sun { display: none; }
+[data-bs-theme="dark"] .theme-toggle .bi-sun { display: inline; }
+[data-bs-theme="dark"] .theme-toggle .bi-moon-stars { display: none; }
+.role-chip { font-size: .78rem; background: var(--app-accent-soft); color: var(--app-primary-text); border-radius: 1rem; padding: .1rem .55rem; }
+
+/* ---------- карточки и таблицы ---------- */
+.card { background: var(--app-surface); border-color: var(--app-border); box-shadow: var(--app-shadow); }
+.card-header { background: var(--app-surface-2); border-color: var(--app-border); font-weight: 600; }
+.table { --bs-table-bg: transparent; vertical-align: middle; }
+.table > thead th { font-weight: 600; color: var(--app-muted); font-size: .88rem; text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; }
+.table-hover > tbody > tr:hover > * { --bs-table-bg-state: var(--app-hover); }
+.page-title { font-weight: 750; margin-bottom: .2rem; }
+.page-sub { color: var(--app-muted); margin-bottom: 1.2rem; }
+.section-title { font-weight: 700; margin: 1.6rem 0 .8rem; }
+.empty { text-align: center; color: var(--app-muted); padding: 2.5rem 1rem; }
+.empty .bi { font-size: 2.4rem; display: block; margin-bottom: .4rem; }
+
+/* ---------- главная ---------- */
+.hero { background: var(--app-hero); color: #fff; border-radius: 1.2rem; padding: 2.2rem; position: relative; overflow: hidden; }
+.hero h1 { font-weight: 800; }
+.hero .lead { opacity: .9; }
+.hero:after { content: "\F5E3"; font-family: bootstrap-icons; position: absolute; right: 1.5rem; bottom: -2.5rem; font-size: 11rem; opacity: .08; }
+
+/* ---------- фильмы ---------- */
+.movie-card { display: block; color: inherit; height: 100%; }
+.movie-card .poster { aspect-ratio: 2 / 3; border-radius: .9rem; overflow: hidden; position: relative; background: #1f2937; box-shadow: var(--app-shadow); }
+.movie-card .poster img { width: 100%; height: 100%; object-fit: cover; transition: transform .25s; }
+.movie-card:hover .poster img { transform: scale(1.04); }
+.poster-ph { width: 100%; height: 100%; display: grid; place-items: center; color: #fff; text-align: center; padding: 1rem; font-weight: 700; font-size: 1.15rem; }
+.badge-age { position: absolute; top: .55rem; left: .55rem; background: rgba(0,0,0,.72); color: #fff; font-weight: 700; border-radius: .4rem; padding: .15rem .45rem; font-size: .8rem; }
+.badge-rating { position: absolute; top: .55rem; right: .55rem; background: #f59e0b; color: #111; font-weight: 800; border-radius: .4rem; padding: .15rem .45rem; font-size: .8rem; }
+.badge-status { position: absolute; bottom: .55rem; left: .55rem; background: #7c3aed; color: #fff; border-radius: .4rem; padding: .15rem .5rem; font-size: .78rem; font-weight: 600; }
+.movie-card .title { font-weight: 700; margin-top: .55rem; line-height: 1.25; }
+.movie-card .meta { color: var(--app-muted); font-size: .9rem; }
+.poster-big { border-radius: 1rem; overflow: hidden; aspect-ratio: 2/3; background: #1f2937; }
+.poster-big img { width: 100%; height: 100%; object-fit: cover; }
+.trailer { aspect-ratio: 16/9; width: 100%; border: 0; border-radius: .9rem; }
+
+/* ---------- расписание ---------- */
+.time-chip { display: inline-flex; flex-direction: column; align-items: center; border: 1px solid var(--app-border); background: var(--app-surface);
+    border-radius: .7rem; padding: .4rem .75rem; margin: 0 .4rem .5rem 0; color: inherit; min-width: 86px; transition: .15s; }
+.time-chip:hover { border-color: var(--app-primary); background: var(--app-accent-soft); }
+.time-chip .t { font-weight: 800; font-size: 1.12rem; }
+.time-chip .p { font-size: .8rem; color: var(--app-muted); }
+.time-chip.disabled { opacity: .45; pointer-events: none; }
+.time-chip.event { border-color: #7c3aed; }
+.fmt { font-size: .72rem; font-weight: 700; border-radius: .3rem; padding: 0 .3rem; background: var(--app-accent-soft); color: var(--app-primary-text); }
+.fmt.IMAX { background: #111827; color: #fff; }
+.fmt.\33 D { background: #dcfce7; color: #166534; }
+.day-tabs .btn { border-radius: 2rem; }
+.load-bar { height: 6px; border-radius: 3px; background: var(--app-border); overflow: hidden; }
+.load-bar span { display: block; height: 100%; background: linear-gradient(90deg, #22c55e, #f59e0b 70%, #ef4444); }
+
+/* ---------- схема зала ---------- */
+.hall-wrap { overflow-x: auto; padding-bottom: .5rem; }
+.hall { display: inline-block; min-width: 100%; text-align: center; }
+.screen { height: 10px; background: var(--screen); border-radius: 50% 50% 0 0 / 100% 100% 0 0; margin: 0 auto 2rem; width: 80%; position: relative; }
+.screen:after { content: "ЭКРАН"; position: absolute; top: 14px; left: 0; right: 0; font-size: .75rem; letter-spacing: .4em; color: var(--app-muted); }
+.seat-row { display: flex; align-items: center; justify-content: center; gap: 5px; margin-bottom: 6px; white-space: nowrap; }
+.seat-row .rn { width: 26px; font-size: .78rem; color: var(--app-muted); }
+.seat { width: 30px; height: 30px; border-radius: 7px 7px 4px 4px; border: 2px solid var(--c, #3ea6ff); background: transparent; color: var(--c);
+    font-size: .7rem; font-weight: 700; display: inline-grid; place-items: center; cursor: pointer; padding: 0; transition: .1s; }
+.seat:hover { background: var(--c); color: #fff; }
+.seat.sel { background: var(--c); color: #fff; transform: scale(1.08); box-shadow: 0 0 0 3px rgba(37,99,235,.25); }
+.seat.sold { background: #9ca3af; border-color: #9ca3af; color: transparent; cursor: not-allowed; }
+.seat.booked { background: repeating-linear-gradient(45deg, #f59e0b, #f59e0b 4px, #fcd34d 4px, #fcd34d 8px); border-color: #f59e0b; color: transparent; cursor: not-allowed; }
+.seat.broken { border-style: dashed; border-color: #ef4444; color: #ef4444; cursor: not-allowed; background: transparent; }
+.seat.broken:after { content: "✕"; }
+.seat:disabled:hover { background: inherit; }
+.legend { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; font-size: .88rem; color: var(--app-muted); margin-top: 1rem; }
+.legend .seat { width: 20px; height: 20px; cursor: default; vertical-align: middle; margin-right: .3rem; }
+.legend .seat:hover { background: transparent; color: var(--c); }
+.summary-sticky { position: sticky; top: 1rem; }
+.edit-seat { cursor: pointer; }
+
+/* ---------- билеты ---------- */
+.eticket { border: 2px dashed var(--app-border); border-radius: 1rem; background: var(--app-surface); padding: 1rem; display: flex; gap: 1rem; align-items: center; }
+.eticket img.qr { width: 140px; height: 140px; background: #fff; border-radius: .5rem; padding: 4px; }
+.eticket .code { font-family: ui-monospace, Consolas, monospace; font-weight: 700; letter-spacing: .08em; }
+.st { display: inline-block; border-radius: .4rem; padding: .12rem .55rem; font-weight: 700; font-size: .82rem; color: #fff; white-space: nowrap; }
+.st-paid { background: #16a34a; } .st-booked { background: #f59e0b; color: #111; } .st-cancel { background: #6b7280; } .st-return { background: #dc2626; }
+.st-open { background: #2563eb; } .st-work { background: #f97316; } .st-done { background: #16a34a; }
+.countdown { font-family: ui-monospace, Consolas, monospace; font-weight: 800; }
+
+/* ---------- лояльность ---------- */
+.lv { border-radius: 1rem; padding: 1.2rem; color: #fff; }
+.lv-bronze { background: linear-gradient(135deg, #92400e, #d97706); }
+.lv-silver { background: linear-gradient(135deg, #475569, #94a3b8); }
+.lv-gold { background: linear-gradient(135deg, #a16207, #facc15); color: #1f1300; }
+
+/* ---------- панель показателей ---------- */
+.kpi { border-radius: 1rem; padding: 1rem 1.1rem; background: var(--app-surface); border: 1px solid var(--app-border); height: 100%; box-shadow: var(--app-shadow); }
+.kpi .v { font-size: 1.6rem; font-weight: 800; line-height: 1.15; }
+.kpi .l { color: var(--app-muted); font-size: .9rem; }
+.kpi .bi { font-size: 1.4rem; color: var(--app-primary-text); }
+.chart-box { position: relative; height: 300px; }
+.low { color: #dc2626; font-weight: 700; }
+.ok-text { color: #16a34a; font-weight: 700; }
+
+/* ---------- проверка билета ---------- */
+.check-result { border-radius: 1rem; padding: 1.4rem; color: #fff; text-align: center; }
+.check-result.ok { background: #16a34a; } .check-result.bad { background: #dc2626; }
+.check-result .big { font-size: 1.7rem; font-weight: 800; }
+#qr-reader { max-width: 420px; margin: 0 auto; }
+
+/* ---------- касса ---------- */
+.pos-item { border: 1px solid var(--app-border); border-radius: .8rem; padding: .7rem; background: var(--app-surface); cursor: pointer; height: 100%; }
+.pos-item:hover { border-color: var(--app-primary); }
+.pos-item.out { opacity: .5; pointer-events: none; }
+
+/* ---------- подвал и печать ---------- */
+footer { color: var(--app-muted); border-top: 1px solid var(--app-border); background: var(--app-surface); }
+@media (max-width: 1199px) { .app-nav .search { min-width: 0; width: 100%; } }
+@media (max-width: 576px) { html { font-size: 15.5px; } .hero { padding: 1.4rem; } .seat { width: 24px; height: 24px; font-size: .6rem; } .eticket { flex-direction: column; text-align: center; } }
+@media print {
+    .app-nav, footer, .no-print, .btn, form { display: none !important; }
+    body { background: #fff; color: #000; }
+    .card { box-shadow: none; border-color: #ccc; }
+    .chart-box { height: 260px; }
+}

@@ -1,0 +1,39 @@
+@page
+@model CinemaNetwork.Pages.Cashier.IndexModel
+@{ ViewData["Title"] = "Касса"; }
+<h1 class="page-title">Касса</h1>
+<p class="page-sub">@Model.Cashier.FullName · @Model.Cashier.Role.Name</p>
+<partial name="_ShiftBar" model="Model" />
+@if (Model.Summary != null)
+{
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3"><div class="kpi"><div class="l">Билетов продано за смену</div><div class="v">@Model.Summary.Tickets</div></div></div>
+        <div class="col-6 col-lg-3"><div class="kpi"><div class="l">Билеты, выручка</div><div class="v">@Fmt.Money(Model.Summary.TicketSales - Model.Summary.TicketRefunds)</div></div></div>
+        <div class="col-6 col-lg-3"><div class="kpi"><div class="l">Кинобар</div><div class="v">@Fmt.Money(Model.Summary.BarSales)</div></div></div>
+        <div class="col-6 col-lg-3"><div class="kpi"><div class="l">Наличных в кассе</div><div class="v">@Fmt.Money(Model.Summary.ExpectedCash)</div></div></div>
+    </div>
+}
+<form class="d-flex flex-wrap gap-2 mb-3" method="get">
+    @if (Model.Cashier.CinemaId == null) { <select class="form-select" name="Cinema" style="max-width:220px">@foreach (var c in Model.Cinemas) {<option value="@c.Id" selected="@(c.Id == Model.CinemaId)">@c.Name</option>}</select> }
+    <input class="form-control" type="date" name="Date" value="@Model.Date?.ToString("yyyy-MM-dd")" style="max-width:180px" />
+    <button class="btn btn-outline-primary">Показать</button>
+</form>
+@if (Model.Sessions.Count == 0) { <div class="empty"><i class="bi bi-calendar-x"></i>Сеансов на этот день нет.</div> }
+else {
+<div class="card table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th>Время</th><th>Фильм</th><th>Зал</th><th>Свободно</th><th>Цена от</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var s in Model.Sessions)
+    {
+        <tr class="@(s.Closed ? "text-muted" : "")">
+            <td class="fw-bold fs-5">@s.Session.StartTime.ToString("HH:mm")</td>
+            <td>@s.Session.Movie.Title <span class="badge text-bg-dark">@s.Session.Movie.AgeRating</span> <span class="fmt @s.Session.Format">@s.Session.Format</span></td>
+            <td>@s.Session.Hall.Name</td>
+            <td style="min-width:110px">@s.Free / @s.Seats<div class="load-bar"><span style="width:@((int)(s.Load * 100))%"></span></div></td>
+            <td>@s.PriceFrom руб.</td>
+            <td>@if (!s.Closed) {<a class="btn btn-sm btn-primary" href="/Cashier/Sell/@s.Session.Id">Продать</a>} else {<span class="small">продажа закрыта</span>}</td>
+        </tr>
+    }
+    </tbody>
+</table></div>
+}

@@ -1,0 +1,41 @@
+@page
+@model PromotionsModel
+@{ ViewData["Title"] = "Акции и специальные показы"; string[] days = { "", "пн", "вт", "ср", "чт", "пт", "сб", "вс" }; }
+<h1 class="page-title">Акции и специальные предложения</h1>
+<p class="page-sub">Скидки применяются автоматически при покупке. Акция и промокод не суммируются — действует бо́льшая скидка; персональная скидка уровня лояльности добавляется к ней.</p>
+<div class="row g-3">
+    @foreach (var p in Model.Items) {
+        <div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-body">
+            <div class="d-flex justify-content-between align-items-start"><h2 class="h5 fw-bold">@p.Name</h2><span class="display-6 fw-bold text-primary">−@p.DiscountPercent %</span></div>
+            <p>@p.Description</p>
+            <ul class="small text-muted mb-0">
+                <li>Действует: @p.StartDate.ToString("dd.MM.yyyy") — @p.EndDate.ToString("dd.MM.yyyy")</li>
+                @if (p.Movie != null) { <li>Фильм: <a href="/Movies/Details/@p.MovieId">@p.Movie.Title</a></li> }
+                @if (p.Cinema != null) { <li>Кинотеатр: @p.Cinema.Name</li> }
+                @if (!string.IsNullOrEmpty(p.WeekDays)) { <li>Дни: @string.Join(", ", p.WeekDays.Split(',').Select(d => days[int.Parse(d)]))</li> }
+                @if (p.TimeFrom != null || p.TimeTo != null) { <li>Сеансы с @p.TimeFrom?.ToString(@"hh\:mm") до @p.TimeTo?.ToString(@"hh\:mm")</li> }
+                @if (p.MinTickets > 1) { <li>От @p.MinTickets билетов в заказе</li> }
+            </ul>
+        </div></div></div>
+    }
+</div>
+<h2 class="section-title h4"><i class="bi bi-stars"></i> Специальные показы и мероприятия</h2>
+@if (Model.Events.Count == 0) { <div class="empty"><i class="bi bi-calendar-event"></i>Ближайших мероприятий нет.</div> }
+<div class="row g-3">
+    @foreach (var s in Model.Events) {
+        <div class="col-md-6"><div class="card"><div class="card-body">
+            <div class="fw-bold fs-5">@s.EventTitle</div>
+            <div>«@s.Movie.Title» · @Fmt.Day(s.StartTime) в @s.StartTime.ToString("HH:mm") · @s.Hall.Cinema.Name, @s.Hall.Name</div>
+            <a class="btn btn-primary btn-sm mt-2" href="/Tickets/Buy/@s.Id">Купить билет</a>
+        </div></div></div>
+    }
+</div>
+<div class="card mt-4"><div class="card-body">
+    <h2 class="h5 fw-bold"><i class="bi bi-gift"></i> Программа лояльности</h2>
+    <div class="row g-3 mt-1">
+        @foreach (var l in Loyalty.Levels) {
+            <div class="col-md-4"><div class="lv @l.Css"><div class="fw-bold fs-5">@l.Name</div><div>от @l.From.ToString("N0") руб. покупок</div><div>скидка @l.DiscountPercent % · бонусы @l.BonusPercent %</div></div></div>
+        }
+    </div>
+    <p class="mt-3 mb-0 small text-muted">1 бонус = 1 рубль. Бонусами можно оплатить до @Loyalty.MaxBonusPayPercent % заказа. За регистрацию — @CinemaNetwork.Pages.Account.RegisterModel.WelcomeBonus приветственных бонусов.</p>
+</div></div>

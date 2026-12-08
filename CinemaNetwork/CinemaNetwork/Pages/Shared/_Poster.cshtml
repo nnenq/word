@@ -1,0 +1,11 @@
+@model Movie
+@if (!string.IsNullOrEmpty(Model.Poster))
+{
+    <img src="@Model.Poster" alt="Постер «@Model.Title»" loading="lazy" />
+}
+else
+{
+    <div class="poster-ph" style="background: linear-gradient(160deg, hsl(@Fmt.Hue(Model.Id), 55%, 35%), hsl(@((Fmt.Hue(Model.Id) + 60) % 360), 60%, 18%))">
+        <div><i class="bi bi-film d-block fs-1 mb-2 opacity-75"></i>@Model.Title</div>
+    </div>
+}

@@ -1,0 +1,64 @@
+@page
+@model CinemaNetwork.Pages.Manage.IndexModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Информационная панель";
+    var t = Model.Today; var w = Model.Week;
+    var chart = JsonSerializer.Serialize(new { type = "bar", stacked = true, labels = w.ByDay.Select(d => d.Day.ToString("dd.MM ddd", Fmt.Ru)),
+        datasets = new object[] { new { label = "Билеты", data = w.ByDay.Select(d => d.TicketRevenue) }, new { label = "Кинобар", data = w.ByDay.Select(d => d.BarRevenue) } } });
+    var byCinema = JsonSerializer.Serialize(new { type = "doughnut", labels = w.ByCinema.Select(c => c.Cinema), datasets = new object[] { new { label = "Выручка", data = w.ByCinema.Select(c => c.Revenue) } } });
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div><h1 class="page-title">Информационная панель</h1><p class="page-sub">@User.FullName() · @User.RoleName() · @Model.ScopeName · @DateTime.Now.ToString("dddd, d MMMM yyyy, HH:mm", Fmt.Ru)</p></div>
+    <div class="d-flex flex-wrap gap-2">
+        @if (User.Is(Access.Cashier)) { <a class="btn btn-primary" href="/Cashier"><i class="bi bi-cash-coin"></i> Касса</a> }
+        @if (User.Is(Access.Control)) { <a class="btn btn-outline-primary" href="/Control"><i class="bi bi-qr-code-scan"></i> Проверка билетов</a> }
+        @if (User.Is(Access.Analytics)) { <a class="btn btn-outline-primary" href="/Reports"><i class="bi bi-bar-chart-line"></i> Отчёты</a> }
+    </div>
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-6 col-xl-2"><div class="kpi"><i class="bi bi-cash-stack"></i><div class="v">@Fmt.Money(t.Revenue)</div><div class="l">выручка сегодня</div></div></div>
+    <div class="col-6 col-xl-2"><div class="kpi"><i class="bi bi-ticket-perforated"></i><div class="v">@t.TicketsSold</div><div class="l">билетов продано сегодня</div></div></div>
+    <div class="col-6 col-xl-2"><div class="kpi"><i class="bi bi-hourglass-split"></i><div class="v">@Model.ActiveBookings</div><div class="l">активных броней</div></div></div>
+    <div class="col-6 col-xl-2"><div class="kpi"><i class="bi bi-people"></i><div class="v">@w.AvgLoad.ToString("P0")</div><div class="l">загрузка залов за неделю</div></div></div>
+    <div class="col-6 col-xl-2"><div class="kpi"><i class="bi bi-film"></i><div class="v">@Model.MoviesInRental</div><div class="l">фильмов в прокате</div></div></div>
+    <div class="col-6 col-xl-2"><div class="kpi"><i class="bi bi-person-check"></i><div class="v">@Model.Viewers</div><div class="l">зарегистрированных посетителей</div></div></div>
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-lg-8"><div class="card h-100"><div class="card-header">Выручка за 7 дней: @Fmt.Money(w.Revenue) (билеты @Fmt.Money(w.TicketRevenue), кинобар @Fmt.Money(w.BarRevenue))</div>
+        <div class="card-body"><div class="chart-box"><canvas data-chart="@chart"></canvas></div></div></div></div>
+    <div class="col-lg-4"><div class="card h-100"><div class="card-header">Доля кинотеатров в выручке</div>
+        <div class="card-body"><div class="chart-box"><canvas data-chart="@byCinema"></canvas></div></div></div></div>
+</div>
+<div class="card mb-3"><div class="card-header">Показатели кинотеатров за 7 дней</div><div class="table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th>Кинотеатр</th><th class="text-end">Выручка</th><th class="text-end">Билеты</th><th class="text-end">Кинобар</th><th class="text-end">Продано билетов</th><th class="text-end">Возвратов</th><th style="width:180px">Загрузка залов</th></tr></thead>
+    <tbody>@foreach (var c in w.ByCinema) {
+        <tr><td class="fw-semibold">@c.Cinema</td><td class="text-end">@Fmt.Money(c.Revenue)</td><td class="text-end">@Fmt.Money(c.TicketRevenue)</td><td class="text-end">@Fmt.Money(c.BarRevenue)</td><td class="text-end">@c.Tickets</td><td class="text-end">@c.Refunds</td>
+            <td>@c.Load.ToString("P0")<div class="load-bar"><span style="width:@((int)(c.Load * 100))%"></span></div></td></tr>
+    }</tbody>
+</table></div></div>
+<div class="row g-3">
+    <div class="col-lg-7"><div class="card h-100"><div class="card-header">Текущее расписание и загрузка залов (ближайшие 10 часов)</div>
+        @if (Model.Upcoming.Count == 0) { <div class="empty"><i class="bi bi-moon-stars"></i>Сеансов больше нет.</div> }
+        else {
+        <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Время</th><th>Фильм</th><th>Кинотеатр, зал</th><th style="width:160px">Занято</th></tr></thead><tbody>
+            @foreach (var s in Model.Upcoming) {
+                var started = s.Session.StartTime <= DateTime.Now;
+                <tr><td class="fw-bold">@s.Session.StartTime.ToString("HH:mm")@if (started) {<span class="badge text-bg-success ms-1">идёт</span>}</td><td>@s.Session.Movie.Title</td><td>@s.Session.Hall.Cinema.Name, @s.Session.Hall.Name</td>
+                    <td>@s.Taken / @s.Seats (@s.Load.ToString("P0"))<div class="load-bar"><span style="width:@((int)(s.Load * 100))%"></span></div></td></tr>
+            }
+        </tbody></table></div>
+        }
+    </div></div>
+    <div class="col-lg-5">
+        <div class="card mb-3"><div class="card-header d-flex justify-content-between">Заканчивается в кинобаре @if (User.Is(Access.CinemaManage)) {<a href="/Manage/Bar">Склад</a>}</div>
+            @if (Model.LowStock.Count == 0) { <div class="card-body text-muted">Все остатки в норме.</div> }
+            else { <ul class="list-group list-group-flush">@foreach (var s in Model.LowStock) {<li class="list-group-item d-flex justify-content-between"><span>@s.Product.Name <small class="text-muted">· @s.Cinema.Name</small></span><span class="low">@s.Quantity / мин. @s.MinQuantity</span></li>}</ul> }
+        </div>
+        <div class="card"><div class="card-header d-flex justify-content-between">Открытые заявки на обслуживание @if (User.Is(Access.Maintenance)) {<a href="/Manage/Maintenance">Все</a>}</div>
+            @if (Model.Requests.Count == 0) { <div class="card-body text-muted">Открытых заявок нет.</div> }
+            else { <ul class="list-group list-group-flush">@foreach (var r in Model.Requests) {<li class="list-group-item"><span class="st @(r.Status == MaintenanceStatus.Open ? "st-open" : "st-work")">@Fmt.Status(r.Status)</span> @r.Title <div class="small text-muted">@r.Hall.Cinema.Name, @r.Hall.Name · приоритет: @r.Priority</div></li>}</ul> }
+        </div>
+    </div>
+</div>
+@section Scripts { <script src="~/lib/chartjs/chart.umd.min.js"></script> }

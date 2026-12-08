@@ -1,0 +1,49 @@
+@page
+@model CinemaNetwork.Pages.Cabinet.IndexModel
+@{ ViewData["Title"] = "Мои билеты"; var lv = Loyalty.Of(Model.Me_.TotalSpent); }
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div><h1 class="page-title">Мои билеты</h1><p class="page-sub mb-2">@Model.Me_.FullName · <a href="/Cabinet/Bonuses">@lv.Name уровень, бонусов: @Model.Me_.BonusPoints</a></p></div>
+    <a class="btn btn-primary" href="/Schedule"><i class="bi bi-plus-lg"></i> Купить билеты</a>
+</div>
+<ul class="nav nav-pills mb-3">
+    <li class="nav-item"><a class="nav-link @(Model.Tab != "history" ? "active" : "")" href="?Tab=active">Предстоящие</a></li>
+    <li class="nav-item"><a class="nav-link @(Model.Tab == "history" ? "active" : "")" href="?Tab=history">История покупок</a></li>
+</ul>
+@if (Model.Orders.Count == 0) { <div class="empty"><i class="bi bi-ticket-perforated"></i>@(Model.Tab == "history" ? "История пуста." : "Предстоящих сеансов нет.") <a href="/Schedule">Выбрать сеанс</a></div> }
+@foreach (var o in Model.Orders)
+{
+    var s = o.Session;
+    <div class="card mb-3"><div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+            <div>
+                <div class="fw-bold fs-5">@s.Movie.Title <span class="st @Fmt.Badge(o.Status)">@Fmt.Status(o.Status)</span></div>
+                <div class="text-muted">@Fmt.Day(s.StartTime), @s.StartTime.ToString("d MMMM HH:mm", Fmt.Ru) · @s.Hall.Cinema.Name, @s.Hall.Name · <span class="fmt @s.Format">@s.Format</span></div>
+                <div>@string.Join(", ", o.Tickets.OrderBy(t => t.Row).ThenBy(t => t.Seat).Select(t => $"ряд {t.Row} место {t.Seat}" + (t.Status == TicketStatus.Returned ? " (возвращён)" : "")))</div>
+                <div class="small text-muted">Заказ @o.Number от @o.CreatedAt.ToString("dd.MM.yyyy HH:mm") · @Fmt.Money(o.Total)@(o.RefundedAmount > 0 ? $" · возвращено {Fmt.Money(o.RefundedAmount)}" : "")</div>
+            </div>
+            <div class="d-flex flex-column gap-2 align-items-end">
+                @if (o.Status == OrderStatus.Paid || o.Status == OrderStatus.Returned) { <a class="btn btn-primary" href="/Cabinet/Order/@o.Id"><i class="bi bi-qr-code"></i> Электронные билеты</a> }
+                @if (o.Status == OrderStatus.Booked && o.BookingExpiresAt != null)
+                {
+                    <div class="small">Бронь сгорит через <span class="countdown text-danger" data-countdown="@((int)(o.BookingExpiresAt.Value - DateTime.Now).TotalSeconds)"></span></div>
+                    <form method="post" asp-page-handler="Pay" asp-route-id="@o.Id" class="d-flex gap-2">
+                        <input class="form-control form-control-sm" style="width:110px" type="number" name="bonus" min="0" max="@Model.Me_.BonusPoints" value="0" title="Оплатить бонусами" />
+                        <button class="btn btn-success btn-sm text-nowrap">Оплатить @Fmt.Money(o.Total)</button>
+                    </form>
+                    <form method="post" asp-page-handler="Cancel" asp-route-id="@o.Id" data-confirm="Отменить бронь? Места освободятся."><button class="btn btn-outline-danger btn-sm">Отменить бронь</button></form>
+                }
+            </div>
+        </div>
+        @{ var returnable = o.Tickets.Where(t => OrderService.CanReturn(t, o, Model.Me_.Id, false) == null).ToList(); }
+        @if (Model.Tab != "history" && returnable.Count > 0)
+        {
+            <details class="mt-2"><summary class="text-danger small">Вернуть билеты</summary>
+                <form method="post" asp-page-handler="Return" asp-route-id="@o.Id" class="mt-2" data-confirm="Вернуть выбранные билеты? Деньги вернутся на карту, места освободятся.">
+                    @foreach (var t in returnable) { <label class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="tickets" value="@t.Id" checked /> ряд @t.Row место @t.Seat (@Fmt.Money(t.Price))</label> }
+                    <button class="btn btn-sm btn-outline-danger">Вернуть выбранные</button>
+                    <div class="form-text">На сайте вернуть билет можно не позже чем за @OrderService.ViewerReturnMinutes минут до начала сеанса.</div>
+                </form>
+            </details>
+        }
+    </div></div>
+}

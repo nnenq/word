@@ -1,0 +1,17 @@
+@page
+@model CinemaNetwork.Pages.Manage.BackupModel
+@{ ViewData["Title"] = "Резервные копии"; }
+<h1 class="page-title">Резервное копирование и восстановление</h1>
+<p class="page-sub">@(Model.IsSqlite ? "База SQLite: копия базы и загруженных картинок упаковывается в архив ZIP. Восстановление — одной кнопкой." : "База SQL Server: копия создаётся командой BACKUP DATABASE (файл .bak), картинки — в архив ZIP. Восстановление — в SSMS командой RESTORE DATABASE.")</p>
+<form method="post" asp-page-handler="Create" class="mb-3"><button class="btn btn-primary"><i class="bi bi-database-add"></i> Создать резервную копию сейчас</button></form>
+<p class="small text-muted">Папка копий: @Model.Folder</p>
+@if (Model.Files.Count == 0) { <div class="empty"><i class="bi bi-database"></i>Копий пока нет.</div> }
+else {
+<div class="card table-responsive"><table class="table mb-0"><thead><tr><th>Файл</th><th>Создан</th><th>Размер</th><th></th></tr></thead><tbody>
+    @foreach (var f in Model.Files) {
+        <tr><td>@f.Name</td><td>@f.CreationTime.ToString("dd.MM.yyyy HH:mm:ss")</td><td>@((f.Length / 1024.0).ToString("N0")) КБ</td>
+            <td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-primary" href="?handler=Download&name=@f.Name"><i class="bi bi-download"></i> Скачать</a>
+                @if (Model.IsSqlite && f.Name.EndsWith(".zip")) {<form method="post" asp-page-handler="Restore" asp-route-name="@f.Name" class="d-inline" data-confirm="Восстановить базу из этой копии? Текущие данные будут заменены (перед этим автоматически создастся ещё одна копия)."><button class="btn btn-sm btn-outline-danger">Восстановить</button></form>}</td></tr>
+    }
+</tbody></table></div>
+}

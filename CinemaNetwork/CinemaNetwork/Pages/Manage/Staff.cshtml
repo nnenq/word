@@ -1,0 +1,55 @@
+@page
+@model CinemaNetwork.Pages.Manage.StaffModel
+@{ ViewData["Title"] = "Персонал и графики"; var e = Model.Emp; var days = Enumerable.Range(0, 7).Select(i => Model.WeekStart.AddDays(i)).ToList(); }
+<h1 class="page-title">Персонал и графики смен</h1>
+<form class="d-flex flex-wrap gap-2 mb-3">
+    @if (Model.Cinemas.Count > 1) { <select class="form-select" name="Cinema" style="max-width:240px"><option value="">Сотрудники сети (без кинотеатра)</option>@foreach (var c in Model.Cinemas) {<option value="@c.Id" selected="@(Model.Cinema == c.Id)">@c.Name</option>}</select> }
+    <input class="form-control" type="date" name="Week" value="@Model.WeekStart.ToString("yyyy-MM-dd")" style="max-width:180px" /><button class="btn btn-outline-primary">Показать</button>
+    <a class="btn btn-outline-secondary" href="?Cinema=@Model.Cinema&Week=@Model.WeekStart.AddDays(-7).ToString("yyyy-MM-dd")">← неделя</a><a class="btn btn-outline-secondary" href="?Cinema=@Model.Cinema&Week=@Model.WeekStart.AddDays(7).ToString("yyyy-MM-dd")">неделя →</a>
+</form>
+<div asp-validation-summary="All" class="alert alert-danger"></div>
+<div class="card mb-4"><div class="card-header">График смен на неделю @Model.WeekStart.ToString("dd.MM") – @Model.WeekStart.AddDays(6).ToString("dd.MM.yyyy")</div><div class="table-responsive"><table class="table table-sm table-bordered mb-0">
+    <thead><tr><th>Сотрудник</th>@foreach (var d in days) {<th class="@(d == DateTime.Today ? "text-primary" : "")">@d.ToString("ddd dd.MM", Fmt.Ru)</th>}<th>Часов</th></tr></thead>
+    <tbody>@foreach (var emp in Model.Employees.Where(x => x.IsActive)) {
+        var my = Model.Shifts.Where(s => s.EmployeeId == emp.Id).ToList();
+        <tr><td><b>@emp.FullName</b><div class="small text-muted">@emp.Position</div></td>
+            @foreach (var d in days) {
+                <td class="small">@foreach (var s in my.Where(s => s.Date == d)) {
+                    <form method="post" asp-page-handler="DeleteShift" asp-route-id="@s.Id" class="d-inline" data-confirm="Удалить смену?"><button class="btn btn-sm btn-outline-primary py-0 px-1 mb-1" title="@s.Note — нажмите, чтобы удалить">@s.StartTime.ToString(@"hh\:mm")–@s.EndTime.ToString(@"hh\:mm")</button></form>
+                }</td>
+            }
+            <td class="fw-semibold">@my.Sum(s => s.Hours).ToString("0.#")</td></tr>
+    }</tbody>
+</table></div>
+@if (Model.Employees.Any(x => x.IsActive && x.CinemaId != null)) {
+<div class="card-body border-top"><form method="post" asp-page-handler="Shift" class="row g-2 align-items-end">
+    <div class="col-md-4"><label class="form-label">Сотрудник</label><select class="form-select" name="employeeId">@foreach (var x in Model.Employees.Where(x => x.IsActive && x.CinemaId != null)) {<option value="@x.Id">@x.FullName — @x.Position</option>}</select></div>
+    <div class="col-md-2"><label class="form-label">Дата</label><input class="form-control" type="date" name="date" value="@Model.WeekStart.ToString("yyyy-MM-dd")" /></div>
+    <div class="col-md-2"><label class="form-label">С</label><input class="form-control" type="time" name="start" value="09:00" /></div>
+    <div class="col-md-2"><label class="form-label">До</label><input class="form-control" type="time" name="end" value="17:00" /></div>
+    <div class="col-md-2"><button class="btn btn-primary w-100">Добавить смену</button></div>
+</form></div>
+}
+</div>
+<div class="row g-4">
+<div class="col-xl-8"><div class="card table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th>ФИО</th><th>Должность</th><th>Кинотеатр</th><th>Контакты</th><th>Принят</th><th>Учётная запись</th><th></th></tr></thead>
+    <tbody>@foreach (var x in Model.Employees) {
+        <tr class="@(x.IsActive ? "" : "text-muted")"><td class="fw-semibold">@x.FullName@(x.IsActive ? "" : " (уволен)")</td><td>@x.Position</td><td>@(x.Cinema?.Name ?? "вся сеть")</td><td class="small">@x.Phone<br />@x.Email</td><td>@x.HireDate.ToString("dd.MM.yyyy")</td>
+            <td class="small">@(x.User != null ? x.User.Login + " (" + x.User.Role.Name + ")" : "—")</td><td><a class="btn btn-sm btn-outline-primary" href="?edit=@x.Id&Cinema=@Model.Cinema#emp">Изменить</a></td></tr>
+    }</tbody>
+</table></div></div>
+<div class="col-xl-4"><div class="card" id="emp"><div class="card-header">@(e.Id == null ? "Новый сотрудник" : "Изменение сотрудника")</div><div class="card-body">
+    <form method="post" asp-page-handler="Employee">
+        <input type="hidden" asp-for="Emp.Id" />
+        <div class="mb-2"><label class="form-label">ФИО *</label><input class="form-control" asp-for="Emp.FullName" /></div>
+        <div class="mb-2"><label class="form-label">Должность *</label><select class="form-select" asp-for="Emp.Position"><option value="">— выберите —</option>@foreach (var p in Positions.All) {<option>@p</option>}</select></div>
+        <div class="row g-2 mb-2"><div class="col-6"><label class="form-label">Телефон *</label><input class="form-control" asp-for="Emp.Phone" /></div><div class="col-6"><label class="form-label">E-mail</label><input class="form-control" asp-for="Emp.Email" /></div></div>
+        @if (User.ScopeCinemaId() == null) { <div class="mb-2"><label class="form-label">Кинотеатр</label><select class="form-select" asp-for="Emp.CinemaId"><option value="">Вся сеть</option>@foreach (var c in Model.Cinemas) {<option value="@c.Id">@c.Name</option>}</select></div> }
+        <div class="mb-2"><label class="form-label">Дата приёма</label><input class="form-control" asp-for="Emp.HireDate" type="date" /></div>
+        <div class="mb-2"><label class="form-label">Учётная запись в системе</label><select class="form-select" asp-for="Emp.UserId"><option value="">— нет —</option>@foreach (var u in Model.Accounts) {<option value="@u.Id">@u.FullName (@u.Login, @u.Role.Name)</option>}</select></div>
+        <div class="form-check mb-3"><input class="form-check-input" asp-for="Emp.IsActive" /><label class="form-check-label" asp-for="Emp.IsActive">Работает</label></div>
+        <button class="btn btn-primary">Сохранить</button> @if (e.Id != null) {<a class="btn btn-outline-secondary" href="?Cinema=@Model.Cinema">Новый</a>}
+    </form>
+</div></div></div>
+</div>

@@ -1,0 +1,19 @@
+@page
+@model SearchModel
+@{ ViewData["Title"] = "Поиск"; }
+<h1 class="page-title">Поиск</h1>
+<form class="d-flex gap-2 mb-4" method="get" style="max-width:600px"><input class="form-control" name="Q" value="@Model.Q" placeholder="Фильм, актёр, кинотеатр, город…" autofocus /><button class="btn btn-primary">Найти</button></form>
+@if (string.IsNullOrWhiteSpace(Model.Q)) { <div class="empty"><i class="bi bi-search"></i>Введите запрос.</div> }
+else if (Model.Movies.Count + Model.Cinemas.Count + Model.Sessions.Count == 0) { <div class="empty"><i class="bi bi-emoji-frown"></i>По запросу «@Model.Q» ничего не найдено.</div> }
+else
+{
+    @if (Model.Movies.Count > 0) { <h2 class="h5 fw-bold">Фильмы</h2><div class="row g-3 mb-4">@foreach (var m in Model.Movies) {<div class="col-6 col-md-3 col-xl-2"><partial name="_MovieCard" model="m" /></div>}</div> }
+    @if (Model.Cinemas.Count > 0) { <h2 class="h5 fw-bold">Кинотеатры</h2><ul class="mb-4">@foreach (var c in Model.Cinemas) {<li><a href="/Cinemas/Details/@c.Id">@c.Name</a> — @c.City, @c.Address</li>}</ul> }
+    @if (Model.Sessions.Count > 0)
+    {
+        <h2 class="h5 fw-bold">Ближайшие сеансы</h2>
+        <div class="card"><table class="table mb-0"><tbody>
+            @foreach (var s in Model.Sessions) {<tr><td>@Fmt.Day(s.Session.StartTime) @s.Session.StartTime.ToString("HH:mm")</td><td>@s.Session.Movie.Title</td><td>@s.Session.Hall.Cinema.Name, @s.Session.Hall.Name</td><td>от @s.PriceFrom руб.</td><td><a class="btn btn-sm btn-primary" href="/Tickets/Buy/@s.Session.Id">Билеты</a></td></tr>}
+        </tbody></table></div>
+    }
+}

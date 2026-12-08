@@ -1,0 +1,8 @@
+@model CatalogService.SessionInfo
+@{ var s = Model.Session; }
+<a class="time-chip @(Model.Closed || Model.Free == 0 ? "disabled" : "") @(s.EventTitle != null ? "event" : "")" href="/Tickets/Buy/@s.Id"
+   title="@s.Hall.Cinema.Name, @s.Hall.Name · свободно @Model.Free из @Model.Seats@(s.EventTitle != null ? " · " + s.EventTitle : "")">
+    <span class="t">@s.StartTime.ToString("HH:mm")</span>
+    <span class="p"><span class="fmt @s.Format">@s.Format</span> от @Model.PriceFrom руб.</span>
+    <span class="load-bar w-100 mt-1"><span style="width:@((int)(Model.Load * 100))%"></span></span>
+</a>

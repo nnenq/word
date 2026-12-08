@@ -1,0 +1,140 @@
+@inject AppDb Db
+@{
+    var u = User;
+    var signed = u.Identity?.IsAuthenticated == true;
+    var staff = signed && u.IsStaff();
+    int unread = 0;
+    if (signed && !staff && u.UserId() is int uid) { unread = await Db.Notifications.CountAsync(n => n.UserId == uid && !n.IsRead); }
+    string path = Context.Request.Path.Value ?? "/";
+    string Act(string prefix) => path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+<!DOCTYPE html>
+<html lang="ru" data-bs-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@(ViewData["Title"] is string t ? t + " — " : "")КиноСеть</title>
+    <script>
+        try { if (localStorage.getItem("theme") === "dark") document.documentElement.setAttribute("data-bs-theme", "dark"); } catch (e) { }
+    </script>
+    <link rel="stylesheet" href="~/lib/bootstrap/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='4' fill='%232563eb'/><path d='M4 5h8v6H4z' fill='white'/></svg>" />
+</head>
+<body>
+<nav class="navbar navbar-expand-xl app-nav sticky-top py-2">
+    <div class="container-xxl">
+        <a class="navbar-brand" href="/"><span class="logo"><i class="bi bi-film"></i></span>КиноСеть</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-label="Меню"><span class="navbar-toggler-icon"></span></button>
+        <div class="collapse navbar-collapse" id="nav">
+            <ul class="navbar-nav me-auto gap-xl-1">
+                <li class="nav-item"><a class="nav-link @Act("/Movies")" href="/Movies"><i class="bi bi-collection-play"></i> Афиша</a></li>
+                <li class="nav-item"><a class="nav-link @Act("/Schedule")" href="/Schedule"><i class="bi bi-calendar3"></i> Расписание</a></li>
+                <li class="nav-item"><a class="nav-link @Act("/Cinemas")" href="/Cinemas"><i class="bi bi-geo-alt"></i> Кинотеатры</a></li>
+                <li class="nav-item"><a class="nav-link @Act("/Promotions")" href="/Promotions"><i class="bi bi-percent"></i> Акции</a></li>
+                @if (staff)
+                {
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle @(Act("/Manage") + Act("/Cashier") + Act("/Control") + Act("/Reports"))" href="#" data-bs-toggle="dropdown"><i class="bi bi-briefcase"></i> Рабочее место</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="/Manage"><i class="bi bi-speedometer2"></i> Информационная панель</a></li>
+                            @if (u.Is(Access.Cashier)) {
+                                <li><a class="dropdown-item" href="/Cashier"><i class="bi bi-cash-coin"></i> Касса: билеты</a></li>
+                                <li><a class="dropdown-item" href="/Cashier/Bar"><i class="bi bi-cup-straw"></i> Касса: кинобар</a></li>
+                                <li><a class="dropdown-item" href="/Cashier/Orders"><i class="bi bi-receipt"></i> Заказы и возвраты</a></li>
+                            }
+                            @if (u.Is(Access.Control)) { <li><a class="dropdown-item" href="/Control"><i class="bi bi-qr-code-scan"></i> Проверка билетов</a></li> }
+                            @if (u.Is(Access.Analytics)) { <li><a class="dropdown-item" href="/Reports"><i class="bi bi-bar-chart-line"></i> Отчёты и аналитика</a></li> }
+                            <li><hr class="dropdown-divider"></li>
+                            @if (u.Is(Access.NetAdmin)) { <li><a class="dropdown-item" href="/Manage/Cinemas"><i class="bi bi-buildings"></i> Кинотеатры сети</a></li> }
+                            @if (u.Is(Access.CinemaManage)) { <li><a class="dropdown-item" href="/Manage/Halls"><i class="bi bi-grid-3x3"></i> Залы и места</a></li> }
+                            @if (u.Is(Access.Schedule)) {
+                                <li><a class="dropdown-item" href="/Manage/Movies"><i class="bi bi-film"></i> Фильмы</a></li>
+                                <li><a class="dropdown-item" href="/Manage/Sessions"><i class="bi bi-calendar-week"></i> Сеансы и расписание</a></li>
+                            }
+                            @if (u.Is(Access.Marketing)) { <li><a class="dropdown-item" href="/Manage/Promotions"><i class="bi bi-tags"></i> Акции, промокоды, рассылка</a></li> }
+                            @if (u.Is(Access.CinemaManage)) {
+                                <li><a class="dropdown-item" href="/Manage/Bar"><i class="bi bi-box-seam"></i> Склад кинобара</a></li>
+                                <li><a class="dropdown-item" href="/Manage/Staff"><i class="bi bi-people"></i> Персонал и графики</a></li>
+                            }
+                            @if (u.Is(Access.Maintenance)) { <li><a class="dropdown-item" href="/Manage/Maintenance"><i class="bi bi-tools"></i> Заявки на обслуживание</a></li> }
+                            @if (u.Is(Access.Analytics)) { <li><a class="dropdown-item" href="/Manage/CashShifts"><i class="bi bi-journal-text"></i> Кассовые смены</a></li> }
+                            @if (u.Is(Access.NetAdmin)) {
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="/Manage/Users"><i class="bi bi-person-gear"></i> Пользователи и роли</a></li>
+                                <li><a class="dropdown-item" href="/Manage/Audit"><i class="bi bi-clock-history"></i> Журнал действий</a></li>
+                                <li><a class="dropdown-item" href="/Manage/Backup"><i class="bi bi-database-check"></i> Резервные копии</a></li>
+                            }
+                        </ul>
+                    </li>
+                }
+            </ul>
+            <form class="d-flex my-2 my-xl-0 me-xl-2" action="/Search" method="get" role="search">
+                <input class="form-control search" type="search" name="q" placeholder="Фильм, кинотеатр, город…" aria-label="Поиск" value="@(path == "/Search" ? Context.Request.Query["q"].ToString() : "")" />
+            </form>
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn btn-outline-secondary theme-toggle" type="button" data-theme-toggle title="Светлая / тёмная тема" aria-label="Переключить тему"><i class="bi bi-moon-stars"></i><i class="bi bi-sun"></i></button>
+                @if (signed)
+                {
+                    @if (!staff)
+                    {
+                        <a class="btn btn-outline-secondary bell" href="/Cabinet/Notifications" title="Уведомления"><i class="bi bi-bell"></i>@if (unread > 0) {<span class="count">@unread</span>}</a>
+                    }
+                    <div class="dropdown">
+                        <button class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-person-circle"></i> <span class="d-none d-xl-inline">@u.FullName().Split(' ').Take(2).Aggregate((a, b) => a + " " + b)</span></button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li class="px-3 py-1"><span class="role-chip">@u.RoleName()</span>@if (u.CinemaName() != "") {<div class="small text-muted mt-1"><i class="bi bi-geo-alt"></i> @u.CinemaName()</div>}</li>
+                            <li><hr class="dropdown-divider"></li>
+                            @if (!staff)
+                            {
+                                <li><a class="dropdown-item" href="/Cabinet"><i class="bi bi-ticket-perforated"></i> Мои билеты</a></li>
+                                <li><a class="dropdown-item" href="/Cabinet/Bonuses"><i class="bi bi-gift"></i> Бонусы и уровень</a></li>
+                                <li><a class="dropdown-item" href="/Cabinet/Notifications"><i class="bi bi-bell"></i> Уведомления</a></li>
+                            }
+                            else
+                            {
+                                <li><a class="dropdown-item" href="/Manage"><i class="bi bi-speedometer2"></i> Рабочее место</a></li>
+                            }
+                            <li><a class="dropdown-item" href="/Cabinet/Profile"><i class="bi bi-person-lines-fill"></i> Личные данные и пароль</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><form method="post" action="/Account/Logout"><button class="dropdown-item text-danger"><i class="bi bi-box-arrow-right"></i> Выйти</button></form></li>
+                        </ul>
+                    </div>
+                }
+                else
+                {
+                    <a class="btn btn-outline-primary" href="/Account/Login">Войти</a>
+                    <a class="btn btn-primary d-none d-sm-inline-block" href="/Account/Register">Регистрация</a>
+                }
+            </div>
+        </div>
+    </div>
+</nav>
+
+<main class="container-xxl py-4">
+    @if (TempData["Success"] is string ok) { <div class="alert alert-success alert-dismissible fade show"><i class="bi bi-check-circle"></i> @ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+    @if (TempData["Error"] is string err) { <div class="alert alert-danger alert-dismissible fade show"><i class="bi bi-exclamation-triangle"></i> @err<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+    @RenderBody()
+</main>
+
+<footer class="py-3 mt-4">
+    <div class="container-xxl d-flex flex-wrap justify-content-between gap-2 small">
+        <span>© @DateTime.Now.Year КиноСеть — информационная система управления сетью кинотеатров</span>
+        <span><a href="/Cinemas">Кинотеатры</a> · <a href="/Schedule">Расписание</a> · <a href="/Promotions">Акции</a></span>
+    </div>
+</footer>
+
+<div class="modal fade" id="confirmModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Подтвердите действие</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body" id="confirmText"></div>
+        <div class="modal-footer"><button class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button><button class="btn btn-primary" id="confirmOk">Да</button></div>
+    </div></div>
+</div>
+
+<script src="~/lib/bootstrap/bootstrap.bundle.min.js"></script>
+@await RenderSectionAsync("Scripts", required: false)
+<script src="~/js/site.js" asp-append-version="true"></script>
+</body>
+</html>

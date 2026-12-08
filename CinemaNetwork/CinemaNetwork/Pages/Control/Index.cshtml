@@ -1,0 +1,40 @@
+@page
+@model CinemaNetwork.Pages.Control.IndexModel
+@{ ViewData["Title"] = "Проверка билетов"; var r = Model.Result; }
+<h1 class="page-title">Проверка билетов</h1>
+<p class="page-sub">@User.FullName()@(User.CinemaName() != "" ? " · кинотеатр «" + User.CinemaName() + "»" : "") · пропущено сегодня: <b>@Model.TodayCount</b></p>
+<div class="row g-4">
+    <div class="col-lg-6">
+        @if (r != null)
+        {
+            <div class="check-result @(r.Ok ? "ok" : "bad") mb-3">
+                <i class="bi @(r.Ok ? "bi-check-circle" : "bi-x-octagon") fs-1"></i>
+                <div class="big">@r.Title</div>
+                <div class="fs-5">@r.Message</div>
+                @if (r.Ticket != null) { <div class="small opacity-75 mt-1">Билет № @r.Ticket.Code · @r.Ticket.Session.StartTime.ToString("dd.MM HH:mm") · @r.Ticket.Session.Hall.Cinema.Name</div> }
+            </div>
+        }
+        <div class="card"><div class="card-body">
+            <form method="post" class="d-flex gap-2">
+                <input class="form-control form-control-lg" asp-for="Code" id="Code" placeholder="Номер билета или QR" autofocus autocomplete="off" />
+                <button class="btn btn-primary btn-lg">Проверить</button>
+            </form>
+            <div class="form-text">Сканер штрихкодов вводит QR-код в поле автоматически. С телефона — включите камеру.</div>
+            <div class="text-center mt-3"><button type="button" class="btn btn-outline-primary" id="startScan"><i class="bi bi-camera"></i> Включить камеру</button></div>
+            <div id="qr-reader" data-input="Code" class="mt-3"></div>
+        </div></div>
+    </div>
+    <div class="col-lg-6">
+        <h2 class="h5 fw-bold">Последние проходы</h2>
+        @if (Model.Recent.Count == 0) { <div class="empty"><i class="bi bi-door-closed"></i>Сегодня ещё никто не прошёл.</div> }
+        else {
+        <div class="card"><table class="table table-sm mb-0"><thead><tr><th>Время</th><th>Фильм</th><th>Зал, место</th></tr></thead><tbody>
+            @foreach (var t in Model.Recent) { <tr><td>@t.CheckedInAt?.ToString("HH:mm")</td><td>@t.Session.Movie.Title<div class="small text-muted">@t.Session.StartTime.ToString("HH:mm")</div></td><td>@t.Session.Hall.Name, ряд @t.Row, место @t.Seat</td></tr> }
+        </tbody></table></div>
+        }
+        <div class="card mt-3"><div class="card-body small">
+            <b>Правила проверки:</b> билет оплачен, не возвращён; сеанс в этом кинотеатре, не отменён; вход открывается за @TicketCheckService.EntryOpensMinutes минут до начала; по одному билету можно пройти только один раз; QR-код содержит секретный ключ — подделку с чужим номером система распознает.
+        </div></div>
+    </div>
+</div>
+@section Scripts { <script src="~/lib/qrscan/html5-qrcode.min.js"></script> }
