@@ -25,7 +25,7 @@ namespace EducationApp
         private int _y = 60;
 
         /// <summary>Дополнительная проверка всей формы перед сохранением: вернуть текст ошибки или null.</summary>
-        public Func<FieldForm, string> ExtraCheck;
+        public Func<FieldForm, string> ExtraCheck = null;
 
         public FieldForm(string title)
         {

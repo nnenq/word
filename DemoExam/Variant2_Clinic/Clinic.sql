@@ -1,4 +1,4 @@
--- =====================================================================
+﻿-- =====================================================================
 -- Демоэкзамен, вариант 2. Поликлиника.
 -- СУБД: Microsoft SQL Server 2014 и новее. Запуск: открыть в SSMS и нажать F5 (Выполнить).
 -- База пересоздаётся заново со всеми тестовыми данными.
@@ -128,7 +128,7 @@ INSERT INTO Patients (FullName, BirthDate, Gender, PolicyNumber, Address, Phone,
 
 -- Приёмы. Количество визитов за последние 12 месяцев (для скидки):
 -- Иванов 2 (0 %), Петрова 4 (5 %), Сидоров 7 (5 %), Кузнецова 8 (10 %), Васильев 15 (10 %), Смирнова 16 (15 %), Николаев 3 + 3 старых визита (0 %), Морозова 0
-;WITH n AS (SELECT TOP (16) ROW_NUMBER() OVER (ORDER BY object_id) AS i FROM sys.objects),
+;WITH n AS (SELECT TOP (16) ROW_NUMBER() OVER (ORDER BY object_id) AS i FROM sys.all_objects),
      plan_ AS (SELECT * FROM (VALUES (1, 2), (2, 4), (3, 7), (4, 8), (5, 15), (6, 16), (7, 3)) v(PatientId, Visits))
 INSERT INTO Appointments (PatientId, DoctorId, AppointmentAt, Status, Diagnosis, Price, DiscountPercent)
 SELECT p.PatientId, 1 + (n.i + p.PatientId) % 5,
