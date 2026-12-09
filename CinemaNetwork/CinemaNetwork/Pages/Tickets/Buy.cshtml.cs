@@ -48,7 +48,7 @@ public class BuyModel : AppPage
     public async Task<IActionResult> OnPostQuoteAsync(int id)
     {
         if (!await LoadAsync(id)) return NotFound();
-        var keys = SeatKeys.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
+        var keys = (SeatKeys ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
         var chosen = Seats.Where(s => keys.Contains($"{s.Seat.Row}-{s.Seat.Number}") && s.State == OrderService.SeatState.Free).Select(s => s.Seat).ToList();
         if (chosen.Count == 0) { ModelState.AddModelError("", "Выберите места на схеме зала."); return Page(); }
         var (promo, err) = await pricing.CheckPromoAsync(PromoCode);
@@ -66,7 +66,7 @@ public class BuyModel : AppPage
         var me = await db.Users.Include(u => u.Role).FirstAsync(u => u.Id == Me);
         var (order, error) = await orders.CreateAsync(new OrderService.Request
         {
-            SessionId = id, SeatKeys = new() { SeatKeys }, BookOnly = book, Payment = PaymentMethod.Online,
+            SessionId = id, SeatKeys = new() { SeatKeys ?? "" }, BookOnly = book, Payment = PaymentMethod.Online,
             PromoCode = PromoCode, BonusToUse = BonusToUse, Customer = me, CustomerName = me.FullName,
         });
         if (order == null)

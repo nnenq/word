@@ -99,7 +99,7 @@ public class ProfileModel : AppPage
     public async Task<IActionResult> OnPostSaveAsync()
     {
         Account = await db.Users.Include(u => u.Role).Include(u => u.Cinema).FirstAsync(u => u.Id == Me);
-        var email = Form.Email.Trim();
+        var email = (Form.Email ?? "").Trim();
         if (await db.Users.AnyAsync(u => u.Id != Me && u.Email.ToLower() == email.ToLower())) ModelState.AddModelError("Form.Email", "Этот e-mail уже используется");
         if (Form.BirthDate is DateTime b && (b > DateTime.Today || b < DateTime.Today.AddYears(-110))) ModelState.AddModelError("Form.BirthDate", "Неверная дата рождения");
         foreach (var k in new[] { nameof(OldPassword), nameof(NewPassword) }) ModelState.Remove(k);

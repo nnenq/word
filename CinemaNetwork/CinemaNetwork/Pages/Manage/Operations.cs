@@ -442,6 +442,9 @@ public class MaintenanceModel : AppPage
         if (!CanManage) return Forbid();
         var r = await db.MaintenanceRequests.Include(x => x.Hall).FirstOrDefaultAsync(x => x.Id == id);
         if (r == null || !CanAccessCinema(r.Hall.CinemaId)) return NotFound();
+        if (!Enum.IsDefined(status)) { Error("Неверный статус заявки."); return RedirectToPage(); }
+        if (employeeId != null && !await db.Employees.AnyAsync(e => e.Id == employeeId && e.IsActive && (e.CinemaId == null || e.CinemaId == r.Hall.CinemaId)))
+        { Error("Исполнитель должен быть сотрудником этого кинотеатра."); return RedirectToPage(); }
         if (status == MaintenanceStatus.Done && string.IsNullOrWhiteSpace(resolution)) { Error("Опишите, что сделано, чтобы закрыть заявку."); return RedirectToPage(); }
         r.Status = status; r.AssignedEmployeeId = employeeId; r.Resolution = resolution?.Trim() ?? r.Resolution;
         r.ClosedAt = status == MaintenanceStatus.Done ? DateTime.Now : null;

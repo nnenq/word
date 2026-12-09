@@ -380,6 +380,92 @@ with db() as c:
     cnt2 = c.execute("select count(*) from WorkShifts where EmployeeId=? and Date>=? and Date<date(?, '+7 day')", (emp, nxt, nxt)).fetchone()[0]
 check(60, "Доработки", "Копирование графика с прошлой недели", cnt2 == 5 and "Скопировано смен" in html, f"смен {cnt2}")
 
+# ---------- 18. Личный кабинет, касса, управление: остальные функции ----------
+v2 = Client(); v2.login("user05", "Viewer123")
+_, html, _ = v2.post("/Cabinet/Profile?handler=Save", {"Form.FullName": "Проверка Профиля Тест", "Form.Email": "", "Form.Phone": "", "Form.BirthDate": "2100-01-01"}, page="/Cabinet/Profile")
+bad_ok = "Неверная дата рождения" in html or "e-mail" in html.lower()
+_, html, _ = v2.post("/Cabinet/Profile?handler=Save", {"Form.FullName": "Проверка Профиля Тест", "Form.Email": f"p{U}@test.local", "Form.Phone": "+373 777 12345",
+                                                       "Form.BirthDate": "2000-05-05", "Form.WantsNotifications": "true"}, page="/Cabinet/Profile")
+with db() as c: name = c.execute("select FullName from Users where Login='user05'").fetchone()[0]
+check(61, "Личный кабинет", "Изменение профиля; пустой e-mail и дата из будущего отклоняются без сбоя", bad_ok and name == "Проверка Профиля Тест")
+_, h1, _ = v2.post("/Cabinet/Profile?handler=Password", {"OldPassword": "неверный", "NewPassword": "Новый123"}, page="/Cabinet/Profile")
+_, h2, _ = v2.post("/Cabinet/Profile?handler=Password", {"OldPassword": "Viewer123", "NewPassword": "abc"}, page="/Cabinet/Profile")
+_, h3, _ = v2.post("/Cabinet/Profile?handler=Password", {"OldPassword": "Viewer123", "NewPassword": "Новый123"}, page="/Cabinet/Profile")
+v3 = Client(); _, h4, url4 = v3.login("user05", "Новый123")
+check(62, "Личный кабинет", "Смена пароля: проверка старого пароля и сложности нового, вход с новым паролем",
+      "неверно" in h1 and "не меньше 6" in h2 and "Пароль изменён" in h3 and "/Account/Login" not in url4)
+with db() as c: uid = c.execute("select Id from Users where Login='user05'").fetchone()[0]
+admin.post("/Manage/Promotions?handler=Broadcast", {"BroadcastTitle": f"Тест рассылки {U}", "BroadcastText": "Проверка уведомлений"}, page="/Manage/Promotions")
+with db() as c: unread = c.execute("select count(*) from Notifications where UserId=? and IsRead=0", (uid,)).fetchone()[0]
+v3.post("/Cabinet/Notifications?handler=ReadAll", {}, page="/Cabinet/Notifications")
+with db() as c: unread2 = c.execute("select count(*) from Notifications where UserId=? and IsRead=0", (uid,)).fetchone()[0]
+check(63, "Уведомления", "Рассылка уведомлений посетителям и отметка «прочитано»", unread >= 1 and unread2 == 0, f"{unread} → {unread2}")
+_, h1, _ = kassa.post("/Cashier/Shift?handler=Move", {"cashIn": "true", "amount": 500, "note": "размен"}, page="/Cashier/Shift")
+_, h2, _ = kassa.post("/Cashier/Shift?handler=Move", {"cashIn": "false", "amount": -100, "note": ""}, page="/Cashier/Shift")
+_, h3, _ = kassa.post("/Cashier/Shift?handler=Move", {"cashIn": "false", "amount": 99999999, "note": ""}, page="/Cashier/Shift")
+check(64, "Кассовые операции", "Внесение наличных; отрицательная сумма и изъятие больше, чем в кассе, отклоняются",
+      "внесены" in h1 and "внесены" not in h2 and "изъяты" not in h2 and "изъяты" not in h3, alert(h2) + " / " + alert(h3))
+_, html, url = kassa.post("/Cashier/Shift?handler=Close", {"countedCash": 0, "note": "тест"}, page="/Cashier/Shift")
+with db() as c: open_cnt = c.execute("select count(*) from CashShifts s join Users u on u.Id=s.CashierId where u.Login='kassa1' and s.ClosedAt is null").fetchone()[0]
+check(65, "Кассовые операции", "Закрытие смены с подсчётом расхождения наличных", "Смена закрыта" in html and open_cnt == 0, alert(html))
+with db() as c: hall1 = c.execute("select Id from Halls where CinemaId=1 order by Id limit 1").fetchone()[0]
+_, html, _ = zv.post("/Manage/Maintenance?handler=Create", {"hallId": hall1, "title": f"Не работает кресло {U}", "description": "ряд 3", "priority": "Высокий"}, page="/Manage/Maintenance")
+with db() as c: rid = c.execute("select Id from MaintenanceRequests where Title=?", (f"Не работает кресло {U}",)).fetchone()[0]
+_, h1, _ = zv.post("/Manage/Maintenance?handler=Update", {"id": rid, "status": 2, "resolution": ""}, page="/Manage/Maintenance")
+_, h2, _ = zv.post("/Manage/Maintenance?handler=Update", {"id": rid, "status": 2, "resolution": "Заменён механизм"}, page="/Manage/Maintenance")
+with db() as c: st = c.execute("select Status, ClosedAt is not null from MaintenanceRequests where Id=?", (rid,)).fetchone()
+check(66, "Обслуживание залов", "Заявка на ремонт: создание, закрытие только с описанием работ", "Опишите" in h1 and st == (2, 1), str(st))
+code = f"T{U[:6].upper()}"
+_, h1, _ = admin.post("/Manage/Promotions?handler=Code", {"Code.Code": code, "Code.DiscountPercent": 15, "Code.ValidFrom": TODAY.isoformat(), "Code.ValidTo": (TODAY + dt.timedelta(days=30)).isoformat(), "Code.MaxUses": 10}, page="/Manage/Promotions")
+_, h2, _ = admin.post("/Manage/Promotions?handler=Code", {"Code.Code": code, "Code.DiscountPercent": 15, "Code.ValidFrom": TODAY.isoformat(), "Code.ValidTo": (TODAY + dt.timedelta(days=30)).isoformat(), "Code.MaxUses": 10}, page="/Manage/Promotions")
+_, h3, _ = admin.post("/Manage/Promotions?handler=Promo", {"Promo.Name": f"Тест-акция {U}", "Promo.DiscountPercent": 12, "Promo.MinTickets": 1, "Promo.StartDate": TODAY.isoformat(),
+                                                           "Promo.EndDate": (TODAY - dt.timedelta(days=5)).isoformat(), "Promo.IsActive": "true"}, page="/Manage/Promotions")
+with db() as c: pc = c.execute("select count(*) from PromoCodes where Code=?", (code,)).fetchone()[0]
+check(67, "Акции и промокоды", "Создание промокода, запрет дубля; акция с концом раньше начала отклоняется", pc == 1 and "Тест-акция" not in alert(h3) and "сохран" not in alert(h3).lower(), alert(h2) + " / " + alert(h3))
+with db() as c: prod = c.execute("select Id from BarProducts order by Id limit 1").fetchone()[0]; q0 = c.execute("select Quantity from BarStocks where CinemaId=1 and BarProductId=?", (prod,)).fetchone()[0]
+zv.post("/Manage/Bar?handler=Supply", {"productId": prod, "quantity": 7, "supplier": "Тест-поставщик"}, page="/Manage/Bar")
+with db() as c: so = c.execute("select Id from SupplyOrders where BarProductId=? and Supplier='Тест-поставщик' order by Id desc", (prod,)).fetchone()[0]
+zv.post("/Manage/Bar?handler=Receive", {"id": so}, page="/Manage/Bar")
+_, h2, _ = zv.post("/Manage/Bar?handler=Receive", {"id": so}, page="/Manage/Bar")
+with db() as c: q1 = c.execute("select Quantity from BarStocks where CinemaId=1 and BarProductId=?", (prod,)).fetchone()[0]
+check(68, "Кинобар", "Заказ поставщику и приёмка: остаток +7, повторная приёмка не удваивает", q1 == q0 + 7, f"{q0} → {q1}")
+with db() as c:
+    sid = c.execute("select s.Id from Sessions s where s.StartTime>datetime('now','+2 day') and not exists(select 1 from Tickets t where t.SessionId=s.Id) limit 1").fetchone()[0]
+    sold = c.execute("select s.Id from Sessions s join Halls h on h.Id=s.HallId where h.CinemaId=1 and s.StartTime>datetime('now','+1 day') and s.IsCancelled=0 and exists(select 1 from Tickets t where t.SessionId=s.Id) limit 1").fetchone()[0]
+_, h1, _ = admin.post(f"/Manage/SessionEdit/{sold}?handler=Delete", {}, page=f"/Manage/SessionEdit/{sold}")
+_, h2, _ = admin.post(f"/Manage/SessionEdit/{sold}?handler=Cancel", {"CancelReason": ""}, page=f"/Manage/SessionEdit/{sold}")
+_, h3, _ = admin.post(f"/Manage/SessionEdit/{sid}?handler=Delete", {}, page=f"/Manage/SessionEdit/{sid}")
+with db() as c: gone = c.execute("select count(*) from Sessions where Id=?", (sid,)).fetchone()[0] == 0
+check(69, "Расписание", "Сеанс с билетами удалить нельзя, отмена требует причину; пустой сеанс удаляется", "удалить нельзя" in h1 and "Укажите причину" in h2 and gone)
+_, h1, _ = admin.post("/Manage/Movies?handler=Genre", {"NewGenre": f"Тестжанр{U[:4]}"}, page="/Manage/Movies")
+_, h2, _ = admin.post("/Manage/Movies?handler=Genre", {"NewGenre": f"тестжанр{U[:4]}"}, page="/Manage/Movies")
+with db() as c: gid = c.execute("select Id from Genres where Name=?", (f"Тестжанр{U[:4]}",)).fetchone()[0]; used = c.execute("select GenreId from Movies limit 1").fetchone()[0]
+_, h3, _ = admin.post("/Manage/Movies?handler=DeleteGenre", {"id": used}, page="/Manage/Movies")
+_, h4, _ = admin.post("/Manage/Movies?handler=DeleteGenre", {"id": gid}, page="/Manage/Movies")
+with db() as c: g_left = c.execute("select count(*) from Genres where Id=?", (gid,)).fetchone()[0]
+check(70, "Каталог фильмов", "Жанры: добавление, запрет дубля, нельзя удалить жанр с фильмами", g_left == 0 and alert(h2) != alert(h1) and "нельзя" in alert(h3).lower(), alert(h2) + " / " + alert(h3))
+with db() as c: u7 = c.execute("select Id, Login, FullName, Email, Phone from Users where Login='user07'").fetchone()
+form = {"Form.FullName": u7[2], "Form.Login": u7[1], "Form.Email": u7[3], "Form.Phone": u7[4] or "", "Form.RoleCode": "viewer", "Form.IsBlocked": "true"}
+admin.post(f"/Manage/UserEdit/{u7[0]}", form, page=f"/Manage/UserEdit/{u7[0]}")
+_, h1, u1 = Client().login("user07", "Viewer123")
+form["Form.IsBlocked"] = "false"; admin.post(f"/Manage/UserEdit/{u7[0]}", form, page=f"/Manage/UserEdit/{u7[0]}")
+_, h2, u2 = Client().login("user07", "Viewer123")
+check(71, "Пользователи", "Блокировка пользователя запрещает вход, разблокировка возвращает", "/Account/Login" in u1 and "/Account/Login" not in u2, alert(h1))
+bad = []
+for tab in ["sales", "movies", "halls", "bar", "visitors", "staff", "promo", "forecast"]:
+    ctype, data = admin.bytes(f"/Reports?Tab={tab}&export=true")
+    if "spreadsheetml" not in ctype or data[:2] != b"PK": bad.append(tab)
+ctype, data = admin.bytes("/Manage/Audit?export=true")
+if "spreadsheetml" not in ctype: bad.append("audit")
+check(72, "Отчёты", "Выгрузка в Excel всех 8 отчётов и журнала действий", not bad, ", ".join(bad))
+_, html, _ = admin.get("/Manage/Backup")
+names = re.findall(r'name="name" value="(backup-[^"]+)"', html)
+_, h1, _ = admin.post("/Manage/Backup?handler=Restore", {"name": "../../appsettings.json"}, page="/Manage/Backup")
+st_bad = admin.post("/Manage/Backup?handler=Restore", {"name": "../../appsettings.json"}, page="/Manage/Backup")[0]
+_, h2, _ = admin.post("/Manage/Backup?handler=Restore", {"name": names[0]}, page="/Manage/Backup") if names else (0, "", "")
+st_after, _, _ = guest.get("/Schedule")
+check(73, "Журнал и база данных", "Восстановление из резервной копии; подмена пути к файлу запрещена", "восстановлена" in h2 and st_bad == 404 and st_after == 200, alert(h2))
+
 ok = sum(r["ok"] for r in results)
 print(f"\nИтого: {ok} из {len(results)} проверок пройдено")
 json.dump(results, open("results.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)

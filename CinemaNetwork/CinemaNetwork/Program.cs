@@ -98,7 +98,13 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AuthorizeFolder("/Control", "Control");
     o.Conventions.AuthorizeFolder("/Manage", "Staff");
     o.Conventions.AuthorizeFolder("/Reports", "Analytics");
-}).AddMvcOptions(o => o.ModelBinderProviders.Insert(0, new InvariantNumberBinderProvider()));
+}).AddMvcOptions(o =>
+{
+    o.ModelBinderProviders.Insert(0, new InvariantNumberBinderProvider());
+    // пустые обязательные строки — "", а не null; сообщения «обязательно» задаются явно атрибутами [Required] на русском
+    o.ModelMetadataDetailsProviders.Add(new EmptyStringMetadataProvider());
+    o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+});
 
 var app = builder.Build();
 

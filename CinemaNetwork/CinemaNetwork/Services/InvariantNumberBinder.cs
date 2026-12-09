@@ -41,3 +41,26 @@ public class InvariantNumberBinderProvider : IModelBinderProvider
         }
     }
 }
+
+/// <summary>
+/// Пустое поле формы для обязательной строки (string без «?») приходит как "", а не null.
+/// Иначе код вида SeatKeys.Split(...) падает с NullReferenceException, если поле очищено.
+/// Необязательные строки (string?) по-прежнему получают null.
+/// </summary>
+public class EmptyStringMetadataProvider : Microsoft.AspNetCore.Mvc.ModelBinding.Metadata.IDisplayMetadataProvider
+{
+    static readonly System.Reflection.NullabilityInfoContext Nullability = new();
+
+    public void CreateDisplayMetadata(Microsoft.AspNetCore.Mvc.ModelBinding.Metadata.DisplayMetadataProviderContext context)
+    {
+        if (context.Key.ModelType != typeof(string)) return;
+        System.Reflection.NullabilityInfo? info = null;
+        lock (Nullability)
+        {
+            if (context.Key.PropertyInfo is { } prop) info = Nullability.Create(prop);
+            else if (context.Key.ParameterInfo is { } par) info = Nullability.Create(par);
+        }
+        if (info?.WriteState == System.Reflection.NullabilityState.NotNull)
+            context.DisplayMetadata.ConvertEmptyStringToNull = false;
+    }
+}
