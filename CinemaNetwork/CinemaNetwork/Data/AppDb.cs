@@ -11,6 +11,20 @@ public class AppDb : DbContext
 {
     public AppDb(DbContextOptions<AppDb> options) : base(options) { }
 
+    /// <summary>
+    /// Страховка: строка длиннее, чем разрешено в столбце ([MaxLength]), обрезается перед сохранением.
+    /// SQLite длину не проверяет, а SQL Server отклонил бы такую запись с ошибкой.
+    /// </summary>
+    void TrimLongStrings()
+    {
+        foreach (var e in ChangeTracker.Entries().Where(e => e.State is EntityState.Added or EntityState.Modified))
+            foreach (var p in e.Properties.Where(p => p.Metadata.ClrType == typeof(string)))
+                if (p.CurrentValue is string s && p.Metadata.GetMaxLength() is int max && s.Length > max)
+                    p.CurrentValue = s[..max];
+    }
+    public override int SaveChanges(bool acceptAllChangesOnSuccess) { TrimLongStrings(); return base.SaveChanges(acceptAllChangesOnSuccess); }
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default) { TrimLongStrings(); return base.SaveChangesAsync(acceptAllChangesOnSuccess, ct); }
+
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Cinema> Cinemas => Set<Cinema>();

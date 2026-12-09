@@ -10,11 +10,11 @@
     {
         <div class="card mb-2"><div class="card-body py-2">
             <div class="d-flex justify-content-between flex-wrap gap-2">
-                <div><span class="st @(r.Status == MaintenanceStatus.Open ? "st-open" : r.Status == MaintenanceStatus.InProgress ? "st-work" : "st-done")">@Fmt.Status(r.Status)</span> <b>#@r.Id @r.Title</b>
+                <div><span class="st @(r.Status == MaintenanceStatus.Open ? "st-open" : r.Status == MaintenanceStatus.InProgress ? "st-work" : "st-done")">@Fmt.Status(r.Status)</span> <b class="text-break">#@r.Id @r.Title</b>
                     <span class="badge @(r.Priority == "Высокий" ? "text-bg-danger" : r.Priority == "Средний" ? "text-bg-warning" : "text-bg-secondary")">@r.Priority</span>
                     <div class="small text-muted">@r.Hall.Cinema.Name, @r.Hall.Name · создал @r.CreatedBy.FullName @r.CreatedAt.ToString("dd.MM HH:mm")@(r.AssignedEmployee != null ? " · исполнитель: " + r.AssignedEmployee.FullName : "")@(r.ClosedAt != null ? " · закрыта " + r.ClosedAt?.ToString("dd.MM HH:mm") : "")</div>
-                    @if (r.Description != "") {<div class="small">@r.Description</div>}
-                    @if (r.Resolution != "") {<div class="small text-success">Сделано: @r.Resolution</div>}
+                    @if (r.Description != "") {<div class="small text-break">@r.Description</div>}
+                    @if (r.Resolution != "") {<div class="small text-success text-break">Сделано: @r.Resolution</div>}
                 </div>
             </div>
             @if (Model.CanManage && r.Status != MaintenanceStatus.Done)
@@ -22,7 +22,7 @@
                 <form method="post" asp-page-handler="Update" asp-route-id="@r.Id" class="row g-1 mt-1">
                     <div class="col-md-3"><select class="form-select form-select-sm" name="status">@foreach (var s in Enum.GetValues<MaintenanceStatus>()) {<option value="@s" selected="@(r.Status == s)">@Fmt.Status(s)</option>}</select></div>
                     <div class="col-md-3"><select class="form-select form-select-sm" name="employeeId"><option value="">Исполнитель…</option>@foreach (var t in Model.Technicians) {<option value="@t.Id" selected="@(r.AssignedEmployeeId == t.Id)">@t.FullName</option>}</select></div>
-                    <div class="col-md-4"><input class="form-control form-control-sm" name="resolution" placeholder="Что сделано (для закрытия)" value="@r.Resolution" /></div>
+                    <div class="col-md-4"><input class="form-control form-control-sm" name="resolution" maxlength="500" placeholder="Что сделано (для закрытия)" value="@r.Resolution" /></div>
                     <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">Сохранить</button></div>
                 </form>
             }
@@ -33,7 +33,7 @@
     <form method="post" asp-page-handler="Create">
         <div class="mb-2"><label class="form-label">Зал</label><select class="form-select" name="hallId">@foreach (var h in Model.Halls) {<option value="@h.Id">@h.Cinema.Name · @h.Name</option>}</select></div>
         <div class="mb-2"><label class="form-label">Неисправность *</label><input class="form-control" name="title" maxlength="120" required placeholder="Например: сломано кресло 5-7" /></div>
-        <div class="mb-2"><label class="form-label">Подробности</label><textarea class="form-control" name="description" rows="3"></textarea></div>
+        <div class="mb-2"><label class="form-label">Подробности</label><textarea class="form-control" name="description" rows="3" maxlength="1000"></textarea></div>
         <div class="mb-3"><label class="form-label">Приоритет</label><select class="form-select" name="priority"><option>Низкий</option><option selected>Средний</option><option>Высокий</option></select></div>
         <button class="btn btn-primary w-100">Зарегистрировать</button>
     </form>
