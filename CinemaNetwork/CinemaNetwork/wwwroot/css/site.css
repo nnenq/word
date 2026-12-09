@@ -188,3 +188,53 @@ footer { color: var(--app-muted); border-top: 1px solid var(--app-border); backg
     .card { box-shadow: none; border-color: #ccc; }
     .chart-box { height: 260px; }
 }
+
+/* ---------- График смен ---------- */
+:root, [data-bs-theme="light"] {
+    --sh-morning-bg: #fff4dc; --sh-morning-fg: #8a5a00; --sh-morning-bd: #f5c76a;
+    --sh-day-bg: #e3edff; --sh-day-fg: #1d4ed8; --sh-day-bd: #9dbbf7;
+    --sh-evening-bg: #efe7ff; --sh-evening-fg: #6d28d9; --sh-evening-bd: #c4b0f5;
+}
+[data-bs-theme="dark"] {
+    --sh-morning-bg: #3a2c0c; --sh-morning-fg: #fcd34d; --sh-morning-bd: #6b5214;
+    --sh-day-bg: #13254d; --sh-day-fg: #93c5fd; --sh-day-bd: #284a8f;
+    --sh-evening-bg: #2a1d4d; --sh-evening-fg: #c4b5fd; --sh-evening-bd: #4c3a8a;
+}
+.schedule { min-width: 860px; }
+.schedule th { text-align: center; vertical-align: middle; font-size: .8rem; text-transform: capitalize; }
+.schedule th.today, .schedule td.today { background: var(--app-accent-soft); }
+.schedule th.today { color: var(--app-primary-text); }
+.schedule th.weekend { color: #dc2626; }
+.schedule .emp-col { position: sticky; left: 0; z-index: 2; background: var(--app-surface); min-width: 190px; text-align: left; box-shadow: 1px 0 0 var(--app-border); }
+.schedule thead .emp-col, .schedule tfoot .emp-col { background: var(--app-surface-2); }
+.sched-cell { min-width: 96px; vertical-align: top; cursor: pointer; padding: 6px !important; }
+.sched-cell:hover { background: var(--app-hover); }
+.shift-chip { display: inline-flex; align-items: center; border: 1px solid; border-radius: 8px; padding: 2px 8px; font-size: .8rem; font-weight: 600;
+              line-height: 1.4; margin: 0 2px 4px 0; cursor: pointer; white-space: nowrap; transition: transform .1s, box-shadow .1s; }
+.shift-chip:hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgba(0, 0, 0, .12); }
+.shift-chip.static { cursor: default; } .shift-chip.static:hover { transform: none; box-shadow: none; }
+.shift-chip.morning { background: var(--sh-morning-bg); color: var(--sh-morning-fg); border-color: var(--sh-morning-bd); }
+.shift-chip.day { background: var(--sh-day-bg); color: var(--sh-day-fg); border-color: var(--sh-day-bd); }
+.shift-chip.evening { background: var(--sh-evening-bg); color: var(--sh-evening-fg); border-color: var(--sh-evening-bd); }
+.shift-add { display: block; width: 100%; height: 26px; border: 1px dashed transparent; background: transparent; border-radius: 8px; color: transparent; font-size: .75rem; padding: 0; line-height: 1; }
+.shift-add:not(.empty) { display: none; }
+.sched-cell:hover .shift-add { display: block; border-color: var(--app-primary); color: var(--app-primary-text); }
+.schedule tfoot th { text-transform: none; }
+.shift-add i { font-size: .85rem !important; line-height: 1; }
+@media (max-width: 575.98px) {
+    .schedule { min-width: 700px; font-size: .85rem; }
+    .schedule .emp-col { min-width: 118px; max-width: 128px; }
+    .schedule .emp-col .small { font-size: .7rem; }
+    .sched-cell { min-width: 78px; padding: 4px !important; }
+    .shift-chip { font-size: .72rem; padding: 1px 5px; }
+    .schedule-card .week-label { min-width: 0; }
+}
+.schedule-card .week-label { min-width: 150px; opacity: 1 !important; }
+@media (hover: none) { .shift-add.empty { border-color: var(--app-border); color: var(--app-muted); } }
+
+/* ---------- Таблицы на телефоне ---------- */
+@media (max-width: 575.98px) {
+    .text-nowrap-sm td { white-space: nowrap; }
+    .text-nowrap-sm td.wrap { white-space: normal; min-width: 130px; }
+    .page-title { font-size: 1.45rem; }
+}

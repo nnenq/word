@@ -39,11 +39,11 @@
     </div></div></div>
     <div class="col-lg-5">
         <div class="card mb-4"><div class="card-header">Промокоды</div>
-            <table class="table table-sm mb-0"><thead><tr><th>Код</th><th>Скидка</th><th>Использован</th><th>До</th><th></th></tr></thead><tbody>
+            <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Код</th><th>Скидка</th><th>Использован</th><th>До</th><th></th></tr></thead><tbody>
             @foreach (var c in Model.Codes) {
                 <tr class="@(c.IsActive && c.ValidTo >= DateTime.Today ? "" : "text-muted")"><td class="fw-bold">@c.Code<div class="small fw-normal text-muted">@c.Description</div></td><td>−@c.DiscountPercent %</td><td>@c.UsedCount@(c.MaxUses > 0 ? " / " + c.MaxUses : "")</td><td>@c.ValidTo.ToString("dd.MM.yy")</td>
                     <td><form method="post" asp-page-handler="ToggleCode" asp-route-id="@c.Id"><button class="btn btn-sm btn-link p-0">@(c.IsActive ? "выключить" : "включить")</button></form></td></tr>
-            }</tbody></table>
+            }</tbody></table></div>
             <div class="card-body border-top"><form method="post" asp-page-handler="Code" class="row g-2">
                 <div class="col-6"><input class="form-control text-uppercase" asp-for="Code.Code" placeholder="КОД" /></div>
                 <div class="col-6"><input class="form-control" asp-for="Code.DiscountPercent" type="number" min="1" max="90" title="Скидка, %" /></div>

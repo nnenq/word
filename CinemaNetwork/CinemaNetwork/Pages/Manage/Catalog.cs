@@ -165,9 +165,11 @@ public class HallEditModel : AppPage
         if ((await db.Halls.Where(h => h.Id != (id ?? 0) && h.CinemaId == Form.CinemaId).Select(h => h.Name).ToListAsync()).Any(n => Same(n, Form.Name)))
             ModelState.AddModelError("Form.Name", "В этом кинотеатре уже есть зал с таким названием");
         bool sizeChanged = Existing != null && (Existing.Rows != Form.Rows || Existing.SeatsPerRow != Form.SeatsPerRow);
-        if (sizeChanged && HasFutureTickets) ModelState.AddModelError("Form.Rows", "Нельзя менять размер зала, пока на будущие сеансы проданы или забронированы билеты.");
+        bool shrinks = Existing != null && (Form.Rows < Existing.Rows || Form.SeatsPerRow < Existing.SeatsPerRow);
+        if (shrinks && HasFutureTickets) ModelState.AddModelError("Form.Rows", "Нельзя уменьшить зал, пока на будущие сеансы проданы или забронированы билеты. Добавлять ряды и места можно.");
         if (!ModelState.IsValid) return Page();
 
+        using var tx = await db.Database.BeginTransactionAsync();
         var h = Existing ?? new Hall();
         h.CinemaId = Form.CinemaId; h.Name = Form.Name.Trim(); h.Rows = Form.Rows; h.SeatsPerRow = Form.SeatsPerRow;
         h.Formats = string.Join(",", Movie.AllFormats.Where(Form.Formats.Contains)); h.Equipment = Form.Equipment?.Trim() ?? ""; h.IsActive = Form.IsActive;
@@ -177,17 +179,27 @@ public class HallEditModel : AppPage
         // Места: при создании или изменении размера схема строится заново (категории существующих мест сохраняются)
         var cats = Categories.ToArray();
         var old = h.Seats.ToDictionary(s => (s.Row, s.Number));
-        if (Existing == null || sizeChanged)
+        // Схема всегда приводится к размеру зала: лишние места удаляются, недостающие добавляются
+        // (так же исправляются залы, у которых размер и места когда-то разошлись)
+        bool seatsMismatch = h.Seats.Count != h.Rows * h.SeatsPerRow || h.Seats.Any(s => s.Row > h.Rows || s.Number > h.SeatsPerRow);
+        if (Existing == null || sizeChanged || seatsMismatch)
         {
-            db.Seats.RemoveRange(h.Seats.Where(s => s.Row > h.Rows || s.Number > h.SeatsPerRow));
+            var extra = h.Seats.Where(s => s.Row > h.Rows || s.Number > h.SeatsPerRow).ToList();
+            if (extra.Count > 0 && HasFutureTickets)
+            {
+                await tx.RollbackAsync();
+                ModelState.AddModelError("Form.Rows", "Нельзя уменьшить зал, пока на будущие сеансы проданы или забронированы билеты.");
+                return Page();
+            }
+            db.Seats.RemoveRange(extra);
             foreach (var s in Seed.BuildSeats(h, new[] { cats.First(c => c.Code == "STD"), cats.First(c => c.Code == "CMF"), cats.First(c => c.Code == "VIP") }))
                 if (!old.ContainsKey((s.Row, s.Number))) db.Seats.Add(s);
             await db.SaveChangesAsync();
         }
-        else if (!string.IsNullOrEmpty(SeatsJson))
+        if (Existing != null && !string.IsNullOrEmpty(SeatsJson))
         {
             var items = JsonSerializer.Deserialize<List<SeatEdit>>(SeatsJson) ?? new();
-            foreach (var e in items)
+            foreach (var e in items.Where(x => !string.IsNullOrEmpty(x.k)))
             {
                 var p = e.k.Split('-');
                 if (p.Length == 2 && int.TryParse(p[0], out var r) && int.TryParse(p[1], out var n) && old.TryGetValue((r, n), out var seat) && cats.Any(c => c.Id == e.c))
@@ -198,6 +210,7 @@ public class HallEditModel : AppPage
             }
             await db.SaveChangesAsync();
         }
+        await tx.CommitAsync();
         await audit.LogAsync(Existing == null ? "Добавлен зал" : "Изменён зал", $"{h.Name}: {h.Rows}×{h.SeatsPerRow}, {h.Formats}, {(h.IsActive ? "работает" : "выключен")}", h.CinemaId);
         Success($"Зал «{h.Name}» сохранён.");
         return Redirect(Existing == null ? $"/Manage/HallEdit/{h.Id}" : "/Manage/Halls");

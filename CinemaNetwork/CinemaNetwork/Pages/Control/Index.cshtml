@@ -28,7 +28,7 @@
         <h2 class="h5 fw-bold">Последние проходы</h2>
         @if (Model.Recent.Count == 0) { <div class="empty"><i class="bi bi-door-closed"></i>Сегодня ещё никто не прошёл.</div> }
         else {
-        <div class="card"><table class="table table-sm mb-0"><thead><tr><th>Время</th><th>Фильм</th><th>Зал, место</th></tr></thead><tbody>
+        <div class="card table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Время</th><th>Фильм</th><th>Зал, место</th></tr></thead><tbody>
             @foreach (var t in Model.Recent) { <tr><td>@t.CheckedInAt?.ToString("HH:mm")</td><td>@t.Session.Movie.Title<div class="small text-muted">@t.Session.StartTime.ToString("HH:mm")</div></td><td>@t.Session.Hall.Name, ряд @t.Row, место @t.Seat</td></tr> }
         </tbody></table></div>
         }

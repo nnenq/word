@@ -19,16 +19,16 @@
     </div>
     @if (list.Count == 0) { <div class="card-body text-muted small">Сеансов нет.</div> }
     else {
-        <table class="table table-sm mb-0"><tbody>@foreach (var s in list) {
+        <div class="table-responsive"><table class="table table-sm mb-0 align-middle text-nowrap-sm"><tbody>@foreach (var s in list) {
             var x = s.Session;
             <tr class="@(x.IsCancelled ? "text-muted text-decoration-line-through" : "")">
                 <td class="fw-bold" style="width:120px">@x.StartTime.ToString("HH:mm")–@x.StartTime.AddMinutes(x.Movie.DurationMin).ToString("HH:mm")</td>
-                <td>@x.Movie.Title @if (x.EventTitle != null) {<span class="text-primary small">· @x.EventTitle</span>}</td>
+                <td class="wrap">@x.Movie.Title @if (x.EventTitle != null) {<span class="text-primary small">· @x.EventTitle</span>}</td>
                 <td><span class="fmt @x.Format">@x.Format</span></td><td>@x.BasePrice руб.</td>
                 <td style="width:150px">@(s.Seats - s.Free)/@s.Seats<div class="load-bar"><span style="width:@((int)(s.Load * 100))%"></span></div></td>
                 <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="/Manage/SessionEdit/@x.Id">Изменить</a></td>
             </tr>
-        }</tbody></table>
+        }</tbody></table></div>
     }
     </div>
 }

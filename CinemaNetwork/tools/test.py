@@ -350,6 +350,36 @@ check(55, "Журнал и база данных", "Целостность: не
 _, html, _ = admin.post(f"/Manage/CinemaEdit/{cinema_id}?handler=Delete", {}, page=f"/Manage/CinemaEdit/{cinema_id}")
 check(56, "Журнал и база данных", "Нельзя удалить кинотеатр с залами (ссылочная целостность)", "Нельзя удалить кинотеатр" in html)
 
+# ---------- 17. Доработки: редактор зала и график смен ----------
+# зал «Звезда» с проданными билетами на будущие сеансы
+with db() as c:
+    hid, rows, per = c.execute("""select h.Id, h.Rows, h.SeatsPerRow from Halls h where h.CinemaId=1 and exists(select 1 from Tickets t join Sessions s on s.Id=t.SessionId
+                                  where s.HallId=h.Id and s.StartTime>datetime('now') and t.Status in (0,1)) order by h.Id limit 1""").fetchone()
+form = {"Form.CinemaId": 1, "Form.Name": "", "Form.Formats": ["2D"], "Form.IsActive": "true"}
+with db() as c:
+    form["Form.Name"] = c.execute("select Name from Halls where Id=?", (hid,)).fetchone()[0]
+    form["Form.Formats"] = c.execute("select Formats from Halls where Id=?", (hid,)).fetchone()[0].split(",")
+bad = json.dumps([{"k": None, "c": 1, "b": False}, {"k": "1-1", "c": 1, "b": False}])  # мусор от легенды больше не роняет сервер
+st, html, url = zv.post(f"/Manage/HallEdit/{hid}", {**form, "Form.Rows": rows + 1, "Form.SeatsPerRow": per, "SeatsJson": bad}, page=f"/Manage/HallEdit/{hid}")
+with db() as c:
+    n = c.execute("select count(*) from Seats where HallId=?", (hid,)).fetchone()[0]
+check(57, "Доработки", "Добавление ряда в зал с проданными билетами; схема достраивается, ошибочные данные игнорируются", st == 200 and n == (rows + 1) * per, f"мест {n}")
+_, html, _ = zv.post(f"/Manage/HallEdit/{hid}", {**form, "Form.Rows": rows - 1, "Form.SeatsPerRow": per}, page=f"/Manage/HallEdit/{hid}")
+check(58, "Доработки", "Уменьшить зал с проданными билетами нельзя", "Нельзя уменьшить зал" in html)
+week = (TODAY + dt.timedelta(days=21 - TODAY.weekday())).isoformat()
+with db() as c:
+    emp = c.execute("select Id from Employees where CinemaId=1 and IsActive=1 order by Id limit 1").fetchone()[0]
+_, html, _ = zv.post(f"/Manage/Staff?handler=Shift&Cinema=1", {"employeeId": emp, "date": week, "start": "09:00", "end": "17:00", "repeat": [1, 2, 3, 4]}, page="/Manage/Staff")
+_, html2, _ = zv.post(f"/Manage/Staff?handler=Shift&Cinema=1", {"employeeId": emp, "date": week, "start": "16:00", "end": "23:00"}, page="/Manage/Staff")
+with db() as c:
+    cnt = c.execute("select count(*) from WorkShifts where EmployeeId=? and Date>=? and Date<date(?, '+7 day')", (emp, week, week)).fetchone()[0]
+check(59, "Доработки", "График смен: смена с повтором на 5 дней, пересечение запрещено", cnt == 5 and "пересекающаяся" in html2, f"смен {cnt}")
+nxt = (dt.date.fromisoformat(week) + dt.timedelta(days=7)).isoformat()
+_, html, _ = zv.post(f"/Manage/Staff?handler=CopyWeek&Cinema=1&Week={nxt}", {}, page="/Manage/Staff")
+with db() as c:
+    cnt2 = c.execute("select count(*) from WorkShifts where EmployeeId=? and Date>=? and Date<date(?, '+7 day')", (emp, nxt, nxt)).fetchone()[0]
+check(60, "Доработки", "Копирование графика с прошлой недели", cnt2 == 5 and "Скопировано смен" in html, f"смен {cnt2}")
+
 ok = sum(r["ok"] for r in results)
 print(f"\nИтого: {ok} из {len(results)} проверок пройдено")
 json.dump(results, open("results.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)

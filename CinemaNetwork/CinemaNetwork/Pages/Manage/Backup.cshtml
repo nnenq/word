@@ -4,7 +4,7 @@
 <h1 class="page-title">Резервное копирование и восстановление</h1>
 <p class="page-sub">@(Model.IsSqlite ? "База SQLite: копия базы и загруженных картинок упаковывается в архив ZIP. Восстановление — одной кнопкой." : "База SQL Server: копия создаётся командой BACKUP DATABASE (файл .bak), картинки — в архив ZIP. Восстановление — в SSMS командой RESTORE DATABASE.")</p>
 <form method="post" asp-page-handler="Create" class="mb-3"><button class="btn btn-primary"><i class="bi bi-database-add"></i> Создать резервную копию сейчас</button></form>
-<p class="small text-muted">Папка копий: @Model.Folder</p>
+<p class="small text-muted text-break">Папка копий: @Model.Folder</p>
 @if (Model.Files.Count == 0) { <div class="empty"><i class="bi bi-database"></i>Копий пока нет.</div> }
 else {
 <div class="card table-responsive"><table class="table mb-0"><thead><tr><th>Файл</th><th>Создан</th><th>Размер</th><th></th></tr></thead><tbody>

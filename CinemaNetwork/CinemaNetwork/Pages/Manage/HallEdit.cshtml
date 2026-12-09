@@ -14,7 +14,7 @@
             <div class="col-6"><label class="form-label">Рядов</label><input class="form-control" asp-for="Form.Rows" type="number" min="1" max="30" /><span asp-validation-for="Form.Rows" class="text-danger"></span></div>
             <div class="col-6"><label class="form-label">Мест в ряду</label><input class="form-control" asp-for="Form.SeatsPerRow" type="number" min="1" max="40" /><span asp-validation-for="Form.SeatsPerRow" class="text-danger"></span></div>
         </div>
-        @if (Model.HasFutureTickets) { <div class="form-text text-warning mb-2">На будущие сеансы есть билеты — размер зала менять нельзя, категории мест менять можно.</div> }
+        @if (Model.HasFutureTickets) { <div class="form-text text-warning mb-2">На будущие сеансы есть билеты — уменьшать зал нельзя, добавлять ряды и места можно; категории мест менять можно.</div> }
         <div class="mb-2"><label class="form-label d-block">Форматы показа</label>
             @foreach (var f in Movie.AllFormats) { <label class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="Form.Formats" value="@f" checked="@Model.Form.Formats.Contains(f)" /> @f</label> }
             <span asp-validation-for="Form.Formats" class="text-danger d-block"></span></div>

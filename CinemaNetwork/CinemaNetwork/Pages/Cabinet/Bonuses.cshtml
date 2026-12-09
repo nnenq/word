@@ -21,7 +21,7 @@
 <h2 class="h5 fw-bold">История начислений и списаний</h2>
 @if (Model.History.Count == 0) { <div class="empty"><i class="bi bi-coin"></i>Операций с бонусами пока нет.</div> }
 else {
-<div class="card"><table class="table mb-0"><thead><tr><th>Дата</th><th>Операция</th><th class="text-end">Бонусы</th></tr></thead><tbody>
+<div class="card table-responsive"><table class="table mb-0"><thead><tr><th>Дата</th><th>Операция</th><th class="text-end">Бонусы</th></tr></thead><tbody>
     @foreach (var b in Model.History) { <tr><td>@b.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td><td>@b.Reason</td><td class="text-end fw-bold @(b.Points > 0 ? "ok-text" : "low")">@(b.Points > 0 ? "+" : "")@b.Points</td></tr> }
 </tbody></table></div>
 }

@@ -305,18 +305,88 @@ public class StaffModel : AppPage
         return RedirectToPage(new { Cinema = e.CinemaId });
     }
 
-    public async Task<IActionResult> OnPostShiftAsync(int employeeId, DateTime date, TimeSpan start, TimeSpan end, string? note)
+    /// <summary>Интервал смены в минутах от начала дня; смена через полночь заканчивается после 24:00.</summary>
+    static (double From, double To) Span(TimeSpan s, TimeSpan e) => (s.TotalMinutes, e > s ? e.TotalMinutes : e.TotalMinutes + 1440);
+    static bool Overlaps(WorkShift x, TimeSpan s, TimeSpan e)
+    {
+        var a = Span(x.StartTime, x.EndTime); var b = Span(s, e);
+        return a.From < b.To && b.From < a.To;
+    }
+
+    object Back(int? cinema, DateTime date) => new { Cinema = cinema, Week = date.ToString("yyyy-MM-dd") };
+
+    /// <summary>Добавление или изменение смены. При добавлении можно повторить смену на другие дни этой недели.</summary>
+    public async Task<IActionResult> OnPostShiftAsync(int? id, int employeeId, DateTime date, TimeSpan start, TimeSpan end, string? note, int[]? repeat)
     {
         var e = await db.Employees.FindAsync(employeeId);
         if (e == null || e.CinemaId == null || !CanAccessCinema(e.CinemaId.Value)) return NotFound();
-        if (end == start) { Error("Время окончания смены совпадает с началом."); return RedirectToPage(new { Cinema = e.CinemaId, Week = date.ToString("yyyy-MM-dd") }); }
-        var overlap = (await db.WorkShifts.Where(s => s.EmployeeId == employeeId && s.Date == date.Date).ToListAsync())
-            .Any(s => start < s.EndTime && s.StartTime < end);
-        if (overlap) { Error($"У сотрудника уже есть смена {date:dd.MM}, пересекающаяся по времени."); return RedirectToPage(new { Cinema = e.CinemaId, Week = date.ToString("yyyy-MM-dd") }); }
-        db.WorkShifts.Add(new WorkShift { EmployeeId = employeeId, CinemaId = e.CinemaId.Value, Date = date.Date, StartTime = start, EndTime = end, Note = note?.Trim() ?? "" });
+        WorkShift? edit = null;
+        if (id != null)
+        {
+            edit = await db.WorkShifts.FindAsync(id);
+            if (edit == null || !CanAccessCinema(edit.CinemaId)) return NotFound();
+        }
+        if (end == start) { Error("Время окончания смены совпадает с началом."); return RedirectToPage(Back(e.CinemaId, date)); }
+        var hours = (Span(start, end).To - Span(start, end).From) / 60;
+        if (hours > 16) { Error("Смена не может быть длиннее 16 часов."); return RedirectToPage(Back(e.CinemaId, date)); }
+
+        // дни, на которые ставим смену: выбранная дата и (только при добавлении) отмеченные дни этой недели
+        var weekStart = date.Date.AddDays(-(((int)date.DayOfWeek + 6) % 7));
+        var dates = new List<DateTime> { date.Date };
+        if (edit == null && repeat != null)
+            dates.AddRange(repeat.Where(i => i is >= 0 and < 7).Select(i => weekStart.AddDays(i)));
+        dates = dates.Distinct().OrderBy(d => d).ToList();
+
+        var existing = await db.WorkShifts.Where(s => s.EmployeeId == employeeId && dates.Contains(s.Date) && s.Id != (id ?? 0)).ToListAsync();
+        var added = new List<DateTime>(); var skipped = new List<DateTime>();
+        foreach (var d in dates)
+        {
+            if (existing.Any(s => s.Date == d && Overlaps(s, start, end))) { skipped.Add(d); continue; }
+            if (edit != null)
+            {
+                edit.EmployeeId = employeeId; edit.CinemaId = e.CinemaId.Value; edit.Date = d; edit.StartTime = start; edit.EndTime = end; edit.Note = note?.Trim() ?? "";
+            }
+            else db.WorkShifts.Add(new WorkShift { EmployeeId = employeeId, CinemaId = e.CinemaId.Value, Date = d, StartTime = start, EndTime = end, Note = note?.Trim() ?? "" });
+            added.Add(d);
+        }
+        if (added.Count == 0)
+        {
+            Error($"У сотрудника {e.FullName} уже есть смена {date:dd.MM}, пересекающаяся по времени.");
+            return RedirectToPage(Back(e.CinemaId, date));
+        }
         await db.SaveChangesAsync();
-        Success($"Смена {e.FullName} {date:dd.MM} {start:hh\\:mm}–{end:hh\\:mm} добавлена.");
-        return RedirectToPage(new { Cinema = e.CinemaId, Week = date.ToString("yyyy-MM-dd") });
+        var when = string.Join(", ", added.Select(d => d.ToString("dd.MM")));
+        await audit.LogAsync(edit == null ? "Смена добавлена" : "Смена изменена", $"{e.FullName}: {when} {start:hh\\:mm}–{end:hh\\:mm}", e.CinemaId);
+        Success($"{(edit == null ? "Добавлено смен" : "Смена изменена")}{(edit == null ? ": " + added.Count : "")} — {e.FullName}, {when}, {start:hh\\:mm}–{end:hh\\:mm}."
+                + (skipped.Count > 0 ? $" Пропущены из-за пересечения: {string.Join(", ", skipped.Select(d => d.ToString("dd.MM")))}." : ""));
+        return RedirectToPage(Back(e.CinemaId, date));
+    }
+
+    /// <summary>Копирует смены прошлой недели на выбранную неделю (уволенные и пересекающиеся пропускаются).</summary>
+    public async Task<IActionResult> OnPostCopyWeekAsync()
+    {
+        await LoadAsync();
+        var cinema = Scope ?? Cinema;
+        if (cinema == null) { Error("Выберите кинотеатр."); return RedirectToPage(Back(Cinema, WeekStart)); }
+        var ids = Employees.Where(e => e.IsActive && e.CinemaId == cinema).Select(e => e.Id).ToList();
+        var from = WeekStart.AddDays(-7);
+        var source = await db.WorkShifts.Where(s => ids.Contains(s.EmployeeId) && s.Date >= from && s.Date < WeekStart).ToListAsync();
+        int added = 0, skipped = 0;
+        foreach (var s in source)
+        {
+            var d = s.Date.AddDays(7);
+            if (Shifts.Any(x => x.EmployeeId == s.EmployeeId && x.Date == d && Overlaps(x, s.StartTime, s.EndTime))) { skipped++; continue; }
+            var copy = new WorkShift { EmployeeId = s.EmployeeId, CinemaId = s.CinemaId, Date = d, StartTime = s.StartTime, EndTime = s.EndTime, Note = s.Note };
+            db.WorkShifts.Add(copy); Shifts.Add(copy); added++;
+        }
+        await db.SaveChangesAsync();
+        if (source.Count == 0) Error("На прошлой неделе смен нет — копировать нечего.");
+        else
+        {
+            await audit.LogAsync("Копирование графика", $"Неделя с {WeekStart:dd.MM}: добавлено {added}, пропущено {skipped}", cinema);
+            Success($"Скопировано смен: {added}" + (skipped > 0 ? $", пропущено (уже есть пересекающиеся): {skipped}." : "."));
+        }
+        return RedirectToPage(Back(cinema, WeekStart));
     }
 
     public async Task<IActionResult> OnPostDeleteShiftAsync(int id)
@@ -325,6 +395,7 @@ public class StaffModel : AppPage
         if (s == null || !CanAccessCinema(s.CinemaId)) return NotFound();
         db.WorkShifts.Remove(s);
         await db.SaveChangesAsync();
+        await audit.LogAsync("Смена удалена", $"{s.Date:dd.MM} {s.StartTime:hh\\:mm}–{s.EndTime:hh\\:mm}", s.CinemaId);
         Success("Смена удалена.");
         return RedirectToPage(new { Cinema = s.CinemaId, Week = s.Date.ToString("yyyy-MM-dd") });
     }

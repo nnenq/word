@@ -181,26 +181,74 @@ document.querySelectorAll("[data-countdown]").forEach(el => {
     const input = document.getElementById(ed.dataset.input);
     const mode = () => document.querySelector("input[name=editMode]:checked")?.value || "cat";
     const state = new Map();
-    ed.querySelectorAll(".seat").forEach(s => state.set(s.dataset.key, { cat: Number(s.dataset.cat), broken: s.dataset.broken === "1" }));
+    // только кресла схемы (у значков легенды нет data-key)
+    const seats = () => ed.querySelectorAll(".seat[data-key]");
+    seats().forEach(s => state.set(s.dataset.key, { cat: Number(s.dataset.cat), broken: s.dataset.broken === "1" }));
     function paint(s) {
         const st = state.get(s.dataset.key);
-        const c = cats.find(x => x.id === st.cat);
+        const c = cats.find(x => x.id === st.cat) || cats[0];
         s.style.setProperty("--c", c.color);
         s.classList.toggle("broken", st.broken);
         s.title = `Ряд ${s.dataset.row}, место ${s.dataset.num}: ${c.name}${st.broken ? " (неисправно)" : ""}`;
     }
     function save() { input.value = JSON.stringify([...state.entries()].map(([k, v]) => ({ k, c: v.cat, b: v.broken }))); }
     ed.addEventListener("click", e => {
-        const s = e.target.closest(".seat");
+        const s = e.target.closest(".seat[data-key]");
         if (!s) return;
         const st = state.get(s.dataset.key);
         if (mode() === "broken") st.broken = !st.broken;
         else if (mode() === "row") {
             const idx = (cats.findIndex(x => x.id === st.cat) + 1) % cats.length;
-            ed.querySelectorAll(`.seat[data-row="${s.dataset.row}"]`).forEach(o => { state.get(o.dataset.key).cat = cats[idx].id; paint(o); });
+            ed.querySelectorAll(`.seat[data-key][data-row="${s.dataset.row}"]`).forEach(o => { state.get(o.dataset.key).cat = cats[idx].id; paint(o); });
         } else st.cat = cats[(cats.findIndex(x => x.id === st.cat) + 1) % cats.length].id;
         paint(s); save();
     });
-    ed.querySelectorAll(".seat").forEach(paint);
+    seats().forEach(paint);
     save();
+})();
+
+// График смен: клик по ячейке — новая смена, по смене — изменение; шаблоны времени и подсчёт часов
+(() => {
+    const modalEl = document.getElementById("shiftModal");
+    if (!modalEl || !window.bootstrap) return;
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    const $ = id => document.getElementById(id);
+    const days = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"];
+    function hours() {
+        const [a, b] = [$("shStart").value, $("shEnd").value];
+        if (!a || !b) { $("shHours").textContent = ""; return; }
+        const m = s => { const [h, mm] = s.split(":").map(Number); return h * 60 + mm; };
+        let d = m(b) - m(a); if (d <= 0) d += 1440;
+        $("shHours").textContent = `Продолжительность: ${(d / 60).toLocaleString("ru-RU", { maximumFractionDigits: 1 })} ч` + (m(b) <= m(a) ? " (через полночь)" : "");
+    }
+    function open(o) {
+        const edit = !!o.shift;
+        $("shiftTitle").textContent = edit ? "Изменение смены" : "Новая смена";
+        $("shId").value = o.shift || ""; $("shDelId").value = o.shift || "";
+        $("shEmp").value = o.emp; $("shDate").value = o.date;
+        $("shStart").value = o.start || "09:00"; $("shEnd").value = o.end || "17:00"; $("shNote").value = o.note || "";
+        $("shDelete").classList.toggle("d-none", !edit);
+        $("shRepeat").classList.toggle("d-none", edit);
+        modalEl.querySelectorAll("input[name=repeat]").forEach(c => c.checked = false);
+        markDay(); hours(); modal.show();
+    }
+    document.addEventListener("click", e => {
+        const chip = e.target.closest(".schedule .shift-chip[data-shift]");
+        if (chip) return open(chip.dataset);
+        const add = e.target.closest(".schedule .shift-add");
+        if (add) return open(add.dataset);
+        const cell = e.target.closest(".schedule .sched-cell");
+        if (cell && e.target === cell) cell.querySelector(".shift-add")?.click();
+        const preset = e.target.closest("[data-preset]");
+        if (preset) { const [a, b] = preset.dataset.preset.split("-"); $("shStart").value = a; $("shEnd").value = b; hours(); }
+    });
+    // день выбранной даты всегда входит в повтор — отмечаем и блокируем его кнопку
+    function markDay() {
+        const d = new Date($("shDate").value + "T00:00");
+        const idx = isNaN(d) ? -1 : (d.getDay() + 6) % 7;
+        modalEl.querySelectorAll("input[name=repeat]").forEach(c => { const me = Number(c.value) === idx; if (c.disabled && !me) c.checked = false; c.disabled = me; if (me) c.checked = true; });
+    }
+    $("shDate").addEventListener("change", markDay);
+    ["shStart", "shEnd"].forEach(id => $(id).addEventListener("input", hours));
+    $("shDelete").addEventListener("click", e => { if (!confirm("Удалить эту смену?")) e.preventDefault(); });
 })();
