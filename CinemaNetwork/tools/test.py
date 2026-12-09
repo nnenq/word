@@ -459,7 +459,7 @@ ctype, data = admin.bytes("/Manage/Audit?export=true")
 if "spreadsheetml" not in ctype: bad.append("audit")
 check(72, "Отчёты", "Выгрузка в Excel всех 8 отчётов и журнала действий", not bad, ", ".join(bad))
 _, html, _ = admin.get("/Manage/Backup")
-names = re.findall(r'name="name" value="(backup-[^"]+)"', html)
+names = re.findall(r'name=(backup-[^"&]+\.zip)', html)
 _, h1, _ = admin.post("/Manage/Backup?handler=Restore", {"name": "../../appsettings.json"}, page="/Manage/Backup")
 st_bad = admin.post("/Manage/Backup?handler=Restore", {"name": "../../appsettings.json"}, page="/Manage/Backup")[0]
 _, h2, _ = admin.post("/Manage/Backup?handler=Restore", {"name": names[0]}, page="/Manage/Backup") if names else (0, "", "")

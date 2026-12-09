@@ -101,6 +101,7 @@ builder.Services.AddRazorPages(o =>
 }).AddMvcOptions(o =>
 {
     o.ModelBinderProviders.Insert(0, new InvariantNumberBinderProvider());
+    o.ModelBinderProviders.Insert(1, new SaneDateBinderProvider());
     // пустые обязательные строки — "", а не null; сообщения «обязательно» задаются явно атрибутами [Required] на русском
     o.ModelMetadataDetailsProviders.Add(new EmptyStringMetadataProvider());
     o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;

@@ -74,7 +74,8 @@ public class PromotionsModel : AppPage
 
     public async Task<IActionResult> OnPostPromoAsync()
     {
-        foreach (var k in ModelState.Keys.Where(k => k.StartsWith("Code.")).ToList()) ModelState.Remove(k);
+        // на странице несколько форм: учитываем ошибки только формы акции (у пустой чужой формы ключи бывают и без префикса)
+        foreach (var k in ModelState.Keys.Where(k => !k.StartsWith("Promo.")).ToList()) ModelState.Remove(k);
         if (Promo.EndDate < Promo.StartDate) ModelState.AddModelError("Promo.EndDate", "Окончание раньше начала");
         if (Promo.TimeFrom != null && Promo.TimeTo != null && Promo.TimeTo <= Promo.TimeFrom) ModelState.AddModelError("Promo.TimeTo", "Время «до» должно быть позже «с»");
         if (Scope != null) Promo.CinemaId = Scope; // администратор кинотеатра создаёт акции только для своего кинотеатра
@@ -94,7 +95,7 @@ public class PromotionsModel : AppPage
 
     public async Task<IActionResult> OnPostCodeAsync()
     {
-        foreach (var k in ModelState.Keys.Where(k => k.StartsWith("Promo.")).ToList()) ModelState.Remove(k);
+        foreach (var k in ModelState.Keys.Where(k => !k.StartsWith("Code.")).ToList()) ModelState.Remove(k);
         var code = Code.Code.Trim().ToUpperInvariant();
         if (await db.PromoCodes.AnyAsync(c => c.Code == code)) ModelState.AddModelError("Code.Code", "Такой промокод уже есть");
         if (Code.ValidTo < Code.ValidFrom) ModelState.AddModelError("Code.ValidTo", "Окончание раньше начала");
@@ -271,7 +272,7 @@ public class StaffModel : AppPage
     {
         Cinemas = await db.Cinemas.Where(c => Scope == null || c.Id == Scope).OrderBy(c => c.Name).ToListAsync();
         var cinema = Scope ?? Cinema;
-        WeekStart = (Week ?? DateTime.Today).Date;
+        WeekStart = (Week is DateTime w && w.Year is >= 2000 and <= 2100 ? w : DateTime.Today).Date;
         WeekStart = WeekStart.AddDays(-(((int)WeekStart.DayOfWeek + 6) % 7));
         Employees = await db.Employees.Include(e => e.Cinema).Include(e => e.User).ThenInclude(u => u!.Role)
             .Where(e => cinema == null ? (Scope == null) : e.CinemaId == cinema).OrderByDescending(e => e.IsActive).ThenBy(e => e.Position).ThenBy(e => e.FullName).ToListAsync();
@@ -320,6 +321,7 @@ public class StaffModel : AppPage
     {
         var e = await db.Employees.FindAsync(employeeId);
         if (e == null || e.CinemaId == null || !CanAccessCinema(e.CinemaId.Value)) return NotFound();
+        if (date.Year < 2000 || date.Year > 2100) { Error("Укажите дату смены."); return RedirectToPage(new { Cinema = e.CinemaId }); }
         WorkShift? edit = null;
         if (id != null)
         {
@@ -392,7 +394,8 @@ public class StaffModel : AppPage
     public async Task<IActionResult> OnPostDeleteShiftAsync(int id)
     {
         var s = await db.WorkShifts.FindAsync(id);
-        if (s == null || !CanAccessCinema(s.CinemaId)) return NotFound();
+        if (s == null) { Error("Смена не найдена — возможно, её уже удалили."); return RedirectToPage(new { Cinema }); }
+        if (!CanAccessCinema(s.CinemaId)) return NotFound();
         db.WorkShifts.Remove(s);
         await db.SaveChangesAsync();
         await audit.LogAsync("Смена удалена", $"{s.Date:dd.MM} {s.StartTime:hh\\:mm}–{s.EndTime:hh\\:mm}", s.CinemaId);

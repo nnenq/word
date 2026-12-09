@@ -5,7 +5,7 @@
         <i class="bi bi-exclamation-triangle"></i> Кассовая смена не открыта — продажа и возврат за наличные недоступны.
         @if (Model.Cashier.CinemaId != null)
         {
-            <form method="post" action="/Cashier?handler=Open" class="d-flex gap-2 ms-auto">
+            <form method="post" asp-page="/Cashier/Index" asp-page-handler="Open" class="d-flex gap-2 ms-auto">
                 <input class="form-control form-control-sm" type="number" name="openingCash" min="0" value="500" style="width:120px" title="Наличные в кассе на начало смены" />
                 <button class="btn btn-sm btn-success">Открыть смену</button>
             </form>
