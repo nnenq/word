@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Завод напитков</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#f4f6f8;color:#1f2933}
+header{background:#14532d;color:#fff;padding:12px 20px;font-size:20px;font-weight:600}
+nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px 20px;background:#fff;border-bottom:1px solid #d9dee3}
+button{font:inherit;border:1px solid #cbd2d9;background:#fff;border-radius:6px;padding:6px 14px;cursor:pointer}
+button.on,button.main{background:#15803d;border-color:#15803d;color:#fff}
+main{max-width:900px;margin:0 auto;padding:20px}
+.card{background:#fff;border:1px solid #d9dee3;border-radius:10px;padding:16px;margin-bottom:16px;overflow-x:auto}
+h2{margin:0 0 12px;font-size:18px}
+table{width:100%;border-collapse:collapse}
+th,td{border-bottom:1px solid #e4e7eb;padding:8px;text-align:left}
+th{background:#f0fdf4}
+.low{color:#b91c1c;font-weight:600}
+form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select{font:inherit;padding:6px 8px;border:1px solid #cbd2d9;border-radius:6px}
+input[type=number]{width:110px}
+#msg{min-height:22px;font-weight:600}
+</style>
+</head>
+<body>
+<header>Завод по производству напитков</header>
+<nav id="nav"></nav>
+<main><div id="msg"></div><div id="view"></div></main>
+<script>
+"use strict";
+const KEY = "drinks-plant-v1";
+const START = {
+  raw: [
+    {name: "Вода, л", qty: 5000, min: 1000},
+    {name: "Сахар, кг", qty: 400, min: 100},
+    {name: "Сок яблочный, л", qty: 800, min: 200},
+    {name: "Лимонная кислота, кг", qty: 30, min: 5},
+    {name: "Бутылки, шт", qty: 6000, min: 1000}
+  ],
+  products: [
+    {name: "Лимонад 1 л", price: 12, stock: 120, recipe: {0: 1, 1: 0.1, 3: 0.005, 4: 1}},
+    {name: "Сок яблочный 1 л", price: 18, stock: 80, recipe: {2: 1, 4: 1}},
+    {name: "Вода питьевая 1 л", price: 6, stock: 200, recipe: {0: 1, 4: 1}}
+  ],
+  batches: [],
+  sales: []
+};
+
+let db = load();
+let tab = "stock";
+
+function load() {
+  try {
+    const saved = localStorage.getItem(KEY);
+    if (saved) return JSON.parse(saved);
+  } catch (e) { /* хранилище недоступно: работа с начальными данными */ }
+  return JSON.parse(JSON.stringify(START));
+}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { }
+}
+
+function say(text, ok) {
+  const m = document.getElementById("msg");
+  m.textContent = text;
+  m.style.color = ok ? "#15803d" : "#b91c1c";
+}
+
+/** Проверка количества: только целое положительное число. */
+function parseQty(value) {
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+/** Расход сырья на партию и нехватка по каждой позиции. */
+function need(product, count) {
+  return Object.entries(product.recipe).map(([i, perUnit]) => {
+    const amount = Math.round(perUnit * count * 1000) / 1000;
+    return {raw: db.raw[i], amount: amount, lack: amount > db.raw[i].qty};
+  });
+}
+
+function produce(index, value) {
+  const count = parseQty(value), product = db.products[index];
+  if (count === null) return say("Введите целое количество больше нуля");
+  const items = need(product, count);
+  const lack = items.filter(x => x.lack).map(x => x.raw.name);
+  if (lack.length) return say("Не хватает сырья: " + lack.join("; "));
+  items.forEach(x => x.raw.qty = Math.round((x.raw.qty - x.amount) * 1000) / 1000);
+  product.stock += count;
+  db.batches.push({date: new Date().toLocaleDateString("ru-RU"), name: product.name, count: count});
+  save(); render(); say("Партия выпущена: " + product.name + ", " + count + " шт.", true);
+}
+
+function sell(index, value, client) {
+  const count = parseQty(value), product = db.products[index];
+  if (count === null) return say("Введите целое количество больше нуля");
+  if (!client.trim()) return say("Укажите покупателя");
+  if (count > product.stock) return say("На складе только " + product.stock + " шт.");
+  product.stock -= count;
+  db.sales.push({date: new Date().toLocaleDateString("ru-RU"), client: client.trim(), name: product.name,
+    count: count, sum: count * product.price});
+  save(); render(); say("Отгрузка оформлена на сумму " + count * product.price + " руб.", true);
+}
+
+function addRaw(index, value) {
+  const count = parseQty(value);
+  if (count === null) return say("Введите целое количество больше нуля");
+  db.raw[index].qty += count;
+  save(); render(); say("Приход оформлен: " + db.raw[index].name + " +" + count, true);
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+}
+
+function table(head, rows) {
+  if (!rows.length) return "<p>Записей пока нет.</p>";
+  return "<table><tr>" + head.map(h => "<th>" + h + "</th>").join("") + "</tr>" +
+    rows.map(r => "<tr>" + r.map(c => "<td>" + c + "</td>").join("") + "</tr>").join("") + "</table>";
+}
+
+function card(title, body) {
+  return '<div class="card"><h2>' + title + "</h2>" + body + "</div>";
+}
+
+function options(list) {
+  return list.map((x, i) => '<option value="' + i + '">' + esc(x.name) + "</option>").join("");
+}
+
+const TABS = {
+  stock: ["Склад сырья", () =>
+    card("Остатки сырья", table(["Сырьё", "Остаток", "Минимум", "Состояние"], db.raw.map(r =>
+      [esc(r.name), r.qty, r.min, r.qty < r.min ? '<span class="low">Пора заказать</span>' : "Достаточно"]))) +
+    card("Приход сырья", '<form data-act="raw"><select name="i">' + options(db.raw) +
+      '</select><input name="n" type="number" placeholder="Количество"><button class="main">Оприходовать</button></form>')],
+  make: ["Производство", () =>
+    card("Выпуск партии", '<form data-act="make"><select name="i">' + options(db.products) +
+      '</select><input name="n" type="number" placeholder="Бутылок"><button class="main">Выпустить</button></form>') +
+    card("Рецептуры на 1 бутылку", table(["Напиток", "Состав"], db.products.map(p => [esc(p.name),
+      need(p, 1).map(x => esc(x.raw.name) + ": " + x.amount).join("<br>")]))) +
+    card("Журнал партий", table(["Дата", "Напиток", "Бутылок"], db.batches.map(b => [b.date, esc(b.name), b.count])))],
+  sales: ["Отгрузка", () =>
+    card("Новая отгрузка", '<form data-act="sale"><select name="i">' + options(db.products) +
+      '</select><input name="n" type="number" placeholder="Бутылок"><input name="c" placeholder="Покупатель">' +
+      '<button class="main">Отгрузить</button></form>') +
+    card("Готовая продукция", table(["Напиток", "Цена, руб.", "На складе"], db.products.map(p =>
+      [esc(p.name), p.price, p.stock]))) +
+    card("Журнал отгрузок", table(["Дата", "Покупатель", "Напиток", "Кол-во", "Сумма"], db.sales.map(s =>
+      [s.date, esc(s.client), esc(s.name), s.count, s.sum])))],
+  report: ["Отчёт", () => {
+    const rows = db.products.map(p => {
+      const made = db.batches.filter(b => b.name === p.name).reduce((a, b) => a + b.count, 0);
+      const sold = db.sales.filter(s => s.name === p.name);
+      return [esc(p.name), made, sold.reduce((a, s) => a + s.count, 0), sold.reduce((a, s) => a + s.sum, 0), p.stock];
+    });
+    const total = db.sales.reduce((a, s) => a + s.sum, 0);
+    return card("Итоги работы завода", table(["Напиток", "Выпущено", "Отгружено", "Выручка, руб.", "Остаток"], rows) +
+      "<p><b>Общая выручка: " + total + " руб.</b></p><button onclick='window.print()'>Печать</button> " +
+      "<button id='reset'>Вернуть начальные данные</button>");
+  }]
+};
+
+function render() {
+  document.getElementById("nav").innerHTML = Object.entries(TABS).map(([id, t]) =>
+    '<button data-tab="' + id + '" class="' + (id === tab ? "on" : "") + '">' + t[0] + "</button>").join("");
+  document.getElementById("view").innerHTML = TABS[tab][1]();
+}
+
+document.addEventListener("click", e => {
+  if (e.target.dataset.tab) { tab = e.target.dataset.tab; say(""); render(); }
+  if (e.target.id === "reset" && confirm("Удалить введённые данные?")) {
+    db = JSON.parse(JSON.stringify(START)); save(); render(); say("Начальные данные восстановлены", true);
+  }
+});
+
+document.addEventListener("submit", e => {
+  e.preventDefault();
+  const f = e.target, i = Number(f.elements.i.value), n = f.elements.n.value;
+  if (f.dataset.act === "raw") addRaw(i, n);
+  if (f.dataset.act === "make") produce(i, n);
+  if (f.dataset.act === "sale") sell(i, n, f.elements.c.value);
+});
+
+render();
+</script>
+</body>
+</html>
