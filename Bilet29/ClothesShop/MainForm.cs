@@ -26,7 +26,9 @@ namespace ClothesShop
             var remove = new Button { Text = "Удалить строку", AutoSize = true };
             add.Click += AddClick;
             remove.Click += RemoveClick;
-            panel.Controls.AddRange(new Control[] { Caption("Товар"), product, Caption("Кол-во"), quantity, Caption("Цена"), price, add, remove });
+            var save = new Button { Text = "Сохранить в БД", AutoSize = true };
+            save.Click += SaveClick;
+            panel.Controls.AddRange(new Control[] { Caption("Товар"), product, Caption("Кол-во"), quantity, Caption("Цена"), price, add, remove, save });
 
             grid.Columns.Add("product", "Товар");
             grid.Columns.Add("quantity", "Количество");
@@ -63,6 +65,26 @@ namespace ClothesShop
             if (grid.CurrentRow == null) return;
             document.RemoveAt(grid.CurrentRow.Index);
             ShowData();
+        }
+
+        private void SaveClick(object sender, EventArgs e)
+        {
+            try
+            {
+                Database.Create();
+                int id = Database.Save(document);
+                MessageBox.Show("Накладная №" + id + " сохранена в базе ClothesShop", "Готово");
+                document.Lines.Clear();
+                ShowData();
+            }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(ex.Message, "Ошибка");
+            }
+            catch (System.Data.SqlClient.SqlException ex)
+            {
+                MessageBox.Show("Ошибка базы данных: " + ex.Message, "Ошибка");
+            }
         }
 
         // Автоматический пересчет после каждого изменения документа
